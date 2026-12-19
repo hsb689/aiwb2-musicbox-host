@@ -2,7 +2,7 @@
 
 基于 **Rust + Tauri 2** 的 Windows 桌面上位机，对应《Ai-WB2 蓝牙音乐 / 灯光 / 温湿度控制器 —— 上位机开发说明 V1.0》。
 
-下位机通过 Nordic UART 兼容 BLE GATT 明文服务通信；本项目实现连接与自动重连、串行命令 / ACK 流控、对时、10 个歌曲槽、16 个闹钟、FHT30-TR 温湿度、7 种 WS2812 灯效、音乐试听、原始帧日志与完整备份恢复。
+下位机通过 Nordic UART 兼容 BLE GATT 明文服务通信；本项目实现连接与自动重连、串行命令 / ACK 流控、对时、10 个歌曲槽、16 个闹钟、FHT30-TR 温湿度、7 种 WS2812 灯效、音乐试听、原始帧日志与完整备份恢复。**v1.1.0 新增：在“歌曲库 → 导入音乐”中直接选择 MIDI / WAV / MP3 / FLAC / OGG / M4A 文件，自动提取单音主旋律到编辑草稿。**
 
 ![概览页](docs/screenshots/overview.png)
 
@@ -18,15 +18,15 @@
 | 命令 / 响应队列 | 全部写操作经同一 `tokio::sync::Mutex` 串行化；每条命令等待匹配 opcode 的 ACK 或查询事件，超时 2000 ms，错误 / 超时以 Toast 和日志窗口可见；另有高层事务锁，防止初始化等流程插入 `SONG_BEGIN → SONG_DATA → SONG_COMMIT` |
 | 连接初始化 | 每次连接后自动：`SET_TIME` → `GET_TIME(valid=1)` → `GET_LED` → `GET_ENV` → 读取 16 个闹钟 → 读取 10 个槽位信息 → `GET_PLAY_STATUS` → `SET_ENV_INTERVAL`，并在总览中显示进度 / 错误 |
 | 对时 | Rust 后端取本机当前**本地**日期时间与星期（0=周日）；提供“重新初始化 / 立即对时”；每 10 分钟静默重发一次以缓解软件时钟漂移 |
-| 歌曲管理 | 10 槽列表、名称 / 有效 / 空 / 音符数显示；读取完整音符（每块 4 步）；编辑名称、频率、时长；新增、删除、上移、下移音符；本机 Web Audio 试听；设备 `PLAY_SONG` 单次 / 循环试听与停止；上传进度、状态与读回校验；覆盖现有槽；删除槽 0 后提示并自动读回内置 `WeWishXmas` |
-| 歌曲备份 | 单曲 JSON（固件字段名 `freq_hz,duration_ms`）与 CSV 导出；导入 JSON / CSV 到草稿；完整工程备份包含所有有效歌曲、16 个闹钟、灯效、温湿度周期与历史 |
+| 歌曲管理 | 10 槽列表、名称 / 有效 / 空 / 音符数显示；读取完整音符（每块 4 步）；编辑名称、频率、时长；新增、删除、上移、下移音符；**直接选 MIDI / WAV / MP3 / FLAC / OGG / M4A 自动提取单音主旋律**；本机 Web Audio 试听；设备 `PLAY_SONG` 单次 / 循环试听与停止；上传进度、状态与读回校验；覆盖现有槽；删除槽 0 后提示并自动读回内置 `WeWishXmas` |
+| 歌曲备份 | 单曲 JSON（固件字段名 `freq_hz,duration_ms`）与 CSV 导出；导入 JSON / CSV 或 MIDI / 音频文件到草稿；完整工程备份包含所有有效歌曲、16 个闹钟、灯效、温湿度周期与历史 |
 | 闹钟管理 | 16 槽列表、快速启用 / 停用、编辑、清空、新建、全部读取；单次 / 每天 / 每周 / 每年；日期 / 闰年规则校验；歌曲选择；写入后 `GET_ALARM` 读回核对；已写入本机备份 |
 | 温湿度面板 | 解析 `0xD0` 有符号温度 / 湿度、valid、error 1–4；实时大数字、状态标签、错误说明；`SET_ENV_INTERVAL` 周期设置（0 或 500–86,400,000 ms）；`GET_ENV` 立即读取；SVG 双轴曲线、悬浮数值、统计、最近记录表、CSV 导出、本机历史 |
 | 灯效控制 | 7 种模式卡片、速度 1–255、亮度 0–100、RGB 颜色选择；本机灯环模拟预览（24 点近似两路 40 颗同步）；`SET_LED` / `GET_LED`；点击模式、滑条 / 颜色 `change` 后自动下发；限频 ≥1 秒，写入期间合并后续修改，失败不自动死循环重试 |
 
 ### P1 建议项
 
-- JSON / CSV 歌曲导入导出（CSV 支持 BOM、`#` 注释、空行、可选表头）。
+- JSON / CSV 歌曲导入导出（CSV 支持 BOM、`#` 注释、空行、可选表头）；MIDI 与常见音频格式自动转录（见“导入已有音乐”）。
 - 完整备份导出、从 JSON 文件校验载入、一键恢复到设备（逐首上传并核对、写 16 个闹钟并读回、写灯效和温湿度周期、刷新 10 个槽位信息）。
 - 应用重启后保留上次自动备份；曲库 / 闹钟 / 灯效 / 温湿度周期 / 历史可恢复。
 - 10 分钟静默重对时；播放期间轮询 `GET_PLAY_STATUS` 显示音符进度，停止后停止轮询，避免无意义日志。
@@ -37,7 +37,7 @@
 
 - 不做 OTA、BLE 配对 / 绑定 / 加密。
 - 不做下位机侧的温湿度报警阈值、周计划组合、多首连播队列。
-- 不内置 MIDI 文件转换器；可从任意简谱 / MIDI 转换工具输出 `{freq_hz,duration_ms}` JSON 或 `freq_hz,duration_ms` CSV 后导入。
+- 不实现原音频播放、伴奏分离、多声部和弦还原或歌声克隆；蜂鸣器只播放单音旋律。MIDI 会取最高声部，MP3 等音频只提取近似主旋律，自动结果需在编辑器中试听后删改。
 
 ## 快速开始
 
@@ -53,7 +53,7 @@
 在项目目录执行：
 
 ```powershell
-# 运行 21 项纯 Rust 单元测试，并生成 debug 可执行文件
+# 运行 37 项纯 Rust 单元测试，并生成 debug 可执行文件
 .\build.ps1 -Test -Offline
 
 # 生成优化后的 release 可执行文件（使用工作区已缓存依赖）
@@ -107,6 +107,33 @@ target\release\aiwb2-musicbox-host.exe
 - 写命令前清空遗留通知队列；等待期间忽略 opcode 不匹配的 ACK、非预期通知并记入日志；同 opcode 的迟到 ACK 仍可能被当作当前重复命令响应，这是协议没有事务 ID 的固有限制。
 - 非零状态 ACK 映射为中文错误 `设备返回错误 <NAME> (0xNN)：<说明>`，覆盖 `BAD_LENGTH / BAD_PARAM / TIME_NOT_SET / SLOT_EMPTY / FLASH_ERROR / BUSY / SEQUENCE_ERROR / UNSUPPORTED`。
 - 单条超时严格为 2000 ms；错误不自动盲目重试普通写命令（避免 Flash 写入等非幂等操作重复）。只有整首歌曲上传按协议建议，在超时 / 序列异常时**从 `SONG_BEGIN` 整首重试一次**，绝不单独重发 `SONG_DATA`。
+
+### 导入已有音乐（MIDI / 音频 / JSON / CSV）
+
+入口：**歌曲库 → 导入音乐**（也可在空槽位页面点击导入）。导入的文件只会替换“当前选中槽位”的上位机草稿，**不会直接写设备**；先点“本机试听”检查，删改不理想的音符后再“上传到设备”。
+
+| 输入 | 处理方式 |
+|---|---|
+| `.mid` / `.midi` | `midly` 解析标准 MIDI 文件（Format 0/1/2、变速度、运行状态、SMPTE 时间码）。忽略第 10 通道打击乐，在任意时刻取正在发声的最高音作为主旋律；同一音高在边界重新起音时会自动插入 30 ms 间隔，避免重复音被合并成长音 |
+| `.wav` / `.mp3` / `.flac` / `.ogg` / `.m4a` / `.aac` | `symphonia` 解码为 PCM，混为单声道并分块平均降采样到约 8 kHz；每 25 ms 一帧用 YIN 累积均值归一化差分估计基频，再按半音量化、平滑并合并为音符 / 休止段 |
+| `.json` / `.csv` | 沿用原有歌曲 JSON / CSV 解析（支持 `freq_hz,duration_ms`、`freqHz,durationMs` 等别名） |
+
+共同的整理规则：
+
+- 文件最大 **32 MB**；音频最多分析前 **120 秒**（内存与耗时上限），超过部分不会导入。
+- 整体按八度移调到以 C5 附近为中心的听感区间，再把超出 G3–G6（约 196–1568 Hz）的单音折叠回该范围；提示中会显示移调了多少半音。
+- 整理为最多 **240 步**，时长四舍五入到 10 ms，单音最长 3 秒、休止最长 1.8 秒。超过 240 步时先删掉不承担“同音重复间隔”的最短休止；仍超限则保留前 240 步并标记截断。
+- 歌名取 MIDI 的 `TrackName` 或音频文件名（去扩展名），按协议自动裁到 12 字节以内；可在编辑区改名。
+- 导入结果只是**草稿**：不会自动上传，也不会自动覆盖设备上的同名槽。
+
+**关于音质的实话**：无源蜂鸣器只有一个声部，原曲的伴奏、和弦、鼓点、混响与歌声无法原样还原。MIDI 文件通常能得到较准确的主旋律与节奏；对完整 MP3 歌曲，YIN 只能给出近似单音旋律，复杂编曲可能不准、需要大量手工删改。想要较好效果，优先用 MIDI，或使用单音乐器 / 口哨 / 清晰哼唱的录音。
+
+开发者可用同一套 Rust 管线做离线探测：
+
+```powershell
+$env:TMP = "$PWD\.tmp"; $env:TEMP = $env:TMP
+cargo run --offline --manifest-path core-tests\Cargo.toml --example import_probe -- "D:\Music\song.mp3"
+```
 
 ### 歌曲上传
 
@@ -182,6 +209,10 @@ aiwb2-musicbox-host/
 │  ├─ protocol.rs    协议常量、编解码、参数校验与 15 项单元测试
 │  ├─ ble.rs         btleplug 扫描 / GATT / Notify、串行 transact、高层业务、进度事件
 │  ├─ imports.rs     歌曲 JSON / CSV 解析与规范化导出（6 项单元测试）
+│  ├─ melody.rs      原始音符段整理、八度移调、240 步限制（5 项单元测试）
+│  ├─ midi_import.rs MIDI 解析、最高声部提取、重复音间隔（5 项单元测试）
+│  ├─ audio_import.rs Symphonia 解码 + YIN 音高检测 + 音频转录（3 项单元测试）
+│  ├─ music_import.rs 按扩展名分发、base64 入口、导入报告（3 项单元测试）
 │  ├─ files.rs       备份数据模型 / 校验、可写目录探测、文件导出与自动备份
 │  ├─ logging.rs     内存日志环（1200 条）与 ble://log 事件、十六进制格式
 │  ├─ error.rs       统一错误类型
@@ -191,7 +222,7 @@ aiwb2-musicbox-host/
 │  ├─ styles.css     设计系统、布局、动画、1120px 以上适配
 │  ├─ app.js         状态管理、事件、歌曲 / 闹钟 / 温湿度 / 灯效 / 备份逻辑、SVG 图表
 │  └─ mock-bridge.js 仅浏览器直接打开时的演示桥（Tauri 内完全不启用）
-├─ core-tests/       不依赖 Tauri 的纯 Rust 测试宿主（直接 #[path] 引用生产源码，单一来源）
+├─ core-tests/       不依赖 Tauri 的纯 Rust 测试宿主（直接 #[path] 引用生产源码，单一来源）；examples/import_probe.rs 可离线解析音乐文件
 ├─ capabilities/     Tauri 2 权限（窗口 label：aiwb2-musicbox）
 ├─ icons/            由 scripts/make_icon.py 生成的图标
 ├─ docs/screenshots/ README 截图
@@ -201,7 +232,7 @@ aiwb2-musicbox-host/
 
 ### Rust 命令清单
 
-`scan_devices`、`connect_device`、`disconnect_device`、`connection_status`、`sync_time`、`get_time`、`get_alarm`、`set_alarm`、`get_song_info`、`read_song`、`upload_song`、`delete_song`、`get_env`、`set_env_interval`、`get_led`、`set_led`、`play_song`、`stop_music`、`get_play_status`、`get_logs`、`clear_logs`、`get_app_info`、`export_backup_json`、`save_autosave_json`、`load_autosave_json`、`parse_backup_file`、`import_song_file`、`export_song`、`export_env_history_csv`。
+`scan_devices`、`connect_device`、`disconnect_device`、`connection_status`、`sync_time`、`get_time`、`get_alarm`、`set_alarm`、`get_song_info`、`read_song`、`upload_song`、`delete_song`、`get_env`、`set_env_interval`、`get_led`、`set_led`、`play_song`、`stop_music`、`get_play_status`、`get_logs`、`clear_logs`、`get_app_info`、`export_backup_json`、`save_autosave_json`、`load_autosave_json`、`parse_backup_file`、`import_song_file`、`import_music_file`、`export_song`、`export_env_history_csv`。
 
 前端事件：`ble://log`、`ble://env`、`ble://disconnected`、`song://progress`。
 
@@ -209,16 +240,17 @@ aiwb2-musicbox-host/
 
 已执行的验证（2026-12-19）：
 
-- **纯 Rust 单元测试**：`core-tests` 中 21 项全部通过，覆盖时间、闰年、ACK 状态、闹钟各重复类型、歌曲 12 字节名称 / 分块 / 读事件、温湿度定点数 / 负数 / 故障、周期边界、LED、播放状态、JSON / CSV 导入导出、文件名清洗等。
+- **纯 Rust 单元测试**：`core-tests` 中 37 项全部通过，覆盖时间、闰年、ACK 状态、闹钟各重复类型、歌曲 12 字节名称 / 分块 / 读事件、温湿度定点数 / 负数 / 故障、周期边界、LED、播放状态、JSON / CSV 导入导出、文件名清洗，以及 MIDI 多轨 / 变速度 / 和弦取最高声部 / 重复音间隔、WAV 正弦旋律转录、静音拒绝、240 步截断、移调、base64 导入入口等。
 - **前端语法**：`node --check ui/app.js`、`node --check ui/mock-bridge.js` 通过。
-- **浏览器演示桥端到端**：扫描 → 连接 → 自动初始化 → 自动读取槽 0；新增 / 修改音符并上传（32 步）；设备播放 / 停止；切换槽位与放弃修改确认；JSON / CSV 导入；删除槽位与新建草稿；闹钟保存、快速停用、单次编辑、清空；`GET_ENV` 与周期 500/1000 ms 下发、非法周期 300 ms 被拒绝；LED 模式 / 亮度写入、限频、读回；完整备份导出 → 一键恢复到设备；曲线悬浮提示与范围切换。全过程浏览器控制台 0 error / 0 warn。
+- **浏览器演示桥端到端**：扫描 → 连接 → 自动初始化 → 自动读取槽 0；新增 / 修改音符并上传（32 步）；设备播放 / 停止；切换槽位与放弃修改确认；JSON / CSV 导入；**模拟 `.mp3` 文件导入，解析遮罩、16 步草稿、未上传标记、Toast 与槽位状态正常**；删除槽位与新建草稿；闹钟保存、快速停用、单次编辑、清空；`GET_ENV` 与周期 500/1000 ms 下发、非法周期 300 ms 被拒绝；LED 模式 / 亮度写入、限频、读回；完整备份导出 → 一键恢复到设备；曲线悬浮提示与范围切换。全过程浏览器控制台 0 error / 0 warn。
 - **布局**：在 1440×900 与 1120×760 下逐页检查 6 个页面，无横向溢出、无越界元素。
-- **真实桌面程序**：`cargo build --offline` 成功；启动 `target\debug\aiwb2-musicbox-host.exe` 后成功创建原生窗口并加载真实 Tauri 页面（见 [真实窗口截图](docs/screenshots/real-desktop.png)，没有演示模式提示），后端成功创建自动备份 / 导出 / WebView 回退目录。
+- **真实桌面程序**：`build.ps1 -Release -Offline -Test` 成功生成 release 可执行文件并启动原生窗口（见 [真实窗口截图](docs/screenshots/real-desktop.png)，没有演示模式提示）；通过 WebView2 远程调试在真实 Tauri 页面内调用 `import_music_file` 验证 IPC：多轨《小星星》MIDI 得到 60 步（42 个发声 + 18 个 30 ms 重复音间隔，整体 +12 半音）；真实 MP3 样本 `sample-3s.mp3` 在 release 下约 29 ms 得到 10 步草稿；再用 DOM 文件输入导入 `Twinkle.mid`，确认真实界面生成导入草稿。
+- **真实音频文件探测**：`core-tests/examples/import_probe.rs` 解析 `sample-3s.mp3`（3 秒样本）成功；解析 `SoundHelix-Song-1.mp3`（8.9 MB 多声部 MP3）成功解码前 120 秒并整理为 240 步（debug 约 13 秒，release 显著更快）；`AIWB2_TEST_MP3` 环境变量测试通过。WAV 正弦旋律测试验证 440 / 523 / 659 Hz 与休止可被还原。
 - **未执行**：本机无 Ai-WB2 实体硬件，未进行真实 BLE 空口连接、真实 Flash 擦写耗时与双路 40 颗灯带 / 蜂鸣器 / FHT30-TR 实物联调。BLE 传输与错误路径依赖协议说明、编解码测试和 btleplug 0.11.8 API；首次接实物时建议先查看“通信日志”页，并按亮度 ≤30% 试灯。
 
 ### 关于 core-tests
 
-本机 GNU 工具链的 `cargo test --lib` 会生成链接 Tauri 的测试 harness，而该 harness 没有嵌入 ComCtl32 v6 清单，Windows 加载器在执行任何测试前报 `STATUS_ENTRYPOINT_NOT_FOUND`。因此将纯协议 / 导入测试放在独立 `core-tests` crate 中，通过 `#[path = "../../src/..."]` 复用生产源码，既保持测试可直接运行，也不复制实现。界面 / 流程验证用 Chrome 演示桥与真实 Tauri 窗口截图分别完成。
+本机 GNU 工具链的 `cargo test --lib` 会生成链接 Tauri 的测试 harness，而该 harness 没有嵌入 ComCtl32 v6 清单，Windows 加载器在执行任何测试前报 `STATUS_ENTRYPOINT_NOT_FOUND`。因此将纯协议 / MIDI / 音频导入测试放在独立 `core-tests` crate 中，通过 `#[path = "../../src/..."]` 复用生产源码，既保持测试可直接运行，也不复制实现。界面 / 流程验证用 Chrome 演示桥、真实 Tauri 窗口截图与 WebView2 CDP 端到端测试分别完成。
 
 ## 故障排查
 
@@ -229,6 +261,8 @@ aiwb2-musicbox-host/
 | 提示 `SLOT_EMPTY` | 槽 1–9 未上传；槽 0 不会为空（内置或已保存的 `WeWishXmas`） |
 | 上传失败 `SEQUENCE_ERROR` | 程序会自动从 `SONG_BEGIN` 整首重试一次；若仍失败，保持连接并重试上传，避免其他工具同时操作设备 |
 | 找不到导出目录 | 打开“备份与恢复”，以界面显示的实际导出目录为准（受限环境下会回退到程序旁或临时目录） |
+| 导入 MP3 / MIDI 后旋律不准 | 蜂鸣器只能播单音；MIDI 优先用旋律清晰的声部，音频优先用单音乐器 / 口哨 / 清晰哼唱；本机试听后删除多余休止、调整音符；复杂 MP3 可先换 MIDI 或人工编辑 |
+| 导入提示没有提取到旋律 | 音频可能过小、纯伴奏 / 鼓点、静音或超过 32 MB；换更清晰片段，或先用 `core-tests/examples/import_probe.rs` 查看摘要；MIDI 确认有非打击乐通道的音符 |
 | 灯效没有变化 | 查看“灯效”页同步状态；若停在“有未下发修改”，点击“应用灯效”；确认灯带独立供电与共地 |
 | 闹钟未触发或晚触发 | 检查设备时钟（每次上电/复位后需上位机对时）；同一秒多个闹钟仅 index 最小的触发；秒级精度；检查歌曲槽是否为空 |
 | 程序启动卡住 / 白屏 | 确认 WebView2 Runtime 已安装；删除程序旁 `aiwb2-data\webview` 或 `%LOCALAPPDATA%\aiwb2-musicbox\webview` 后重试；查看日志页 |

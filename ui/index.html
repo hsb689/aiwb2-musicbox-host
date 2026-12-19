@@ -93,7 +93,7 @@
         </button>
       </div>
       <div class="sidebar-foot">
-        <span>v1.0.0</span><span class="dot-sep">·</span><span>明文 BLE GATT</span>
+        <span>v1.1.0</span><span class="dot-sep">·</span><span>明文 BLE GATT</span>
       </div>
     </aside>
 
@@ -263,11 +263,15 @@
             <aside class="card slot-panel">
               <div class="card-head">
                 <div><span class="eyebrow">SETLIST</span><h3>歌曲槽 <small>10 个 Flash 槽位</small></h3></div>
-                <button class="btn tiny ghost" id="btnImportSong" type="button">
-                  <svg class="ico"><use href="#i-upload"/></svg>导入
+                <button class="btn tiny ghost" id="btnImportSong" type="button" title="导入音乐文件：MIDI、WAV、MP3、FLAC、OGG、M4A/AAC，或歌曲 JSON / CSV">
+                  <svg class="ico"><use href="#i-upload"/></svg>导入音乐
                 </button>
               </div>
               <div class="slot-list" id="songSlots"></div>
+              <div class="panel-tip music-import-tip">
+                <svg class="ico"><use href="#i-music"/></svg>
+                <span><strong>直接选歌：</strong>MIDI / WAV / MP3 / FLAC / OGG / M4A，也支持 JSON / CSV。会自动提取单音主旋律；原曲的伴奏与和弦不会保留。</span>
+              </div>
               <div class="panel-tip">
                 <svg class="ico"><use href="#i-warn"/></svg>
                 <span>槽 0 始终有效：Flash 为空时使用出厂内置《We Wish You a Merry Christmas》，共 31 步。</span>
@@ -278,7 +282,7 @@
               <div class="empty-state" id="songEmpty">
                 <div class="empty-art"><svg class="ico"><use href="#i-music"/></svg></div>
                 <h3>选择一首歌开始编辑</h3>
-                <p>从左侧 10 个槽位中选择已有歌曲，或导入 JSON / CSV 新建旋律。<br>每次上传最多 240 步，按每包 4 个音符流式写入。</p>
+                <p>从左侧选择槽位，或点击“导入音乐”直接选 MIDI / WAV / MP3 等文件，自动提取单音主旋律。<br>每次上传最多 240 步，按每包 4 个音符流式写入。</p>
                 <button class="btn btn-primary" id="btnCreateSong" type="button"><svg class="ico"><use href="#i-plus"/></svg>新建草稿</button>
               </div>
 
@@ -339,7 +343,7 @@
               </div>
             </article>
           </div>
-          <input id="songFileInput" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+          <input id="songFileInput" type="file" accept=".json,.csv,.mid,.midi,.wav,.mp3,.flac,.ogg,.m4a,.aac,application/json,text/csv,audio/*" hidden>
         </section>
 
         <!-- ============================== 闹钟 ============================== -->

@@ -267,14 +267,14 @@
   }
 
   try {
-    info('Ai-WB2 MusicBox 控制台 v1.0.0 已启动（浏览器演示桥）');
+    info('Ai-WB2 MusicBox 控制台 v1.1.0 已启动（浏览器演示桥）');
     info('本机导出目录：C:\\Users\\Demo\\Documents\\AiWB2-MusicBox');
   } catch { /* ignore */ }
 
   async function invoke(command, args = {}) {
     switch (command) {
       case 'get_app_info':
-        return { version: '1.0.0-demo', exportDir: 'C:\\Users\\Demo\\Documents\\AiWB2-MusicBox', backupPath: 'C:\\Users\\Demo\\AppData\\Roaming\\com.aiwb2.musicbox\\backup.json', deviceName: 'Ai-WB2-MusicBox', serviceUuid: SERVICE_UUID };
+        return { version: '1.1.0-demo', exportDir: 'C:\\Users\\Demo\\Documents\\AiWB2-MusicBox', backupPath: 'C:\\Users\\Demo\\AppData\\Roaming\\com.aiwb2.musicbox\\backup.json', deviceName: 'Ai-WB2-MusicBox', serviceUuid: SERVICE_UUID };
       case 'get_logs': return clone(logs);
       case 'clear_logs': logs.length = 0; nextLogId = 1; info('日志已清空'); return null;
       case 'connection_status': return { connected, address: connected ? ADDRESS : null, name: connected ? 'Ai-WB2-MusicBox' : null };
@@ -398,6 +398,25 @@
       }
       case 'import_song_file': {
         await sleep(80); const song = parseImportSong(args.fileName || 'song.json', args.content || ''); info(`导入解析：${args.fileName}（${song.notes.length} 步）`); return song;
+      }
+      case 'import_music_file': {
+        // 浏览器演示桥不做真实音频解码 / 音高检测；真实 EXE 由 Rust 后端完成解析。
+        await sleep(420);
+        const fileName = String(args.fileName || 'Music.mp3').replace(/^.*[\\/]/, '');
+        const dot = fileName.lastIndexOf('.');
+        const ext = dot >= 0 ? fileName.slice(dot + 1).toLowerCase() : '';
+        let stem = dot > 0 ? fileName.slice(0, dot) : fileName;
+        let fitted = '';
+        for (const ch of stem || '') { if (enc.encode(fitted + ch).length > 12) break; fitted += ch; }
+        const name = fitted.trim() || 'Music';
+        const pattern = [[523, 300], [659, 300], [784, 300], [659, 300], [523, 300], [0, 150], [587, 300], [698, 300], [880, 300], [784, 600], [659, 300], [587, 300], [523, 600], [0, 120], [659, 300], [523, 600]];
+        const song = { name, notes: demoNotes(pattern) };
+        validateSong(song);
+        const isMidi = ext === 'mid' || ext === 'midi';
+        const source = isMidi ? 'MIDI' : `${ext ? ext.toUpperCase() : 'AUDIO'} 音频`;
+        const summary = `演示模式：已模拟从 ${source}提取 ${song.notes.length} 步单音主旋律（真实 EXE 会解析所选文件本身）`;
+        pushLog('info', `导入音乐文件（演示）：${fileName} → ${song.notes.length} 步草稿`);
+        return { song, source, summary, originalNoteCount: song.notes.length, stepCount: song.notes.length, truncated: false, transposedSemitones: 0 };
       }
       case 'export_song': {
         validateSong(args.song); await sleep(45); const ext = args.asCsv ? 'csv' : 'json'; const content = args.asCsv

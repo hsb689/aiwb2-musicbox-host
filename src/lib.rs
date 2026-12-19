@@ -1,8 +1,12 @@
+mod audio_import;
 mod ble;
 mod error;
 mod files;
 mod imports;
 mod logging;
+mod melody;
+mod midi_import;
+mod music_import;
 mod protocol;
 
 use std::fmt::Display;
@@ -14,6 +18,7 @@ use files::{
 };
 use imports::parse_song_import;
 use logging::{LogEntry, LogStore};
+use music_import::{import_music_base64, ImportResult};
 use protocol::{
     Alarm, DeviceTime, EnvReading, LedConfig, PlayStatus, Song, SongInfo,
 };
@@ -318,6 +323,35 @@ fn import_song_file(file_name: String, content: String) -> Result<Song, String> 
 }
 
 #[tauri::command]
+async fn import_music_file(
+    file_name: String,
+    data_base64: String,
+    state: State<'_, AppState>,
+) -> Result<ImportResult, String> {
+    let display_name = file_name.clone();
+    let joined = tauri::async_runtime::spawn_blocking(move || {
+        import_music_base64(&file_name, &data_base64)
+    })
+    .await
+    .map_err(|e| format!("音乐解析任务异常：{e}"))?;
+    match joined {
+        Ok(result) => {
+            state.info(format!(
+                "导入音乐文件“{display_name}”：{}",
+                result.summary
+            ));
+            Ok(result)
+        }
+        Err(error) => {
+            state
+                .logs
+                .warn(&state.app, format!("导入音乐文件“{display_name}”失败：{error}"));
+            Err(error)
+        }
+    }
+}
+
+#[tauri::command]
 fn export_song(slot: u8, song: Song, as_csv: bool, state: State<'_, AppState>) -> Result<String, String> {
     let path = export_song_file(&state.paths, slot, &song, as_csv)
         .map_err(|e| state.fail("导出歌曲失败", e))?;
@@ -420,6 +454,7 @@ pub fn run() {
             load_autosave_json,
             parse_backup_file,
             import_song_file,
+            import_music_file,
             export_song,
             export_env_history_csv,
         ])

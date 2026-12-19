@@ -1,6 +1,6 @@
 [package]
 name = "aiwb2-musicbox-host"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "Ai-WB2 蓝牙音乐 / 灯光 / 温湿度控制器桌面端"
 authors = ["Ai-WB2 MusicBox"]
@@ -18,11 +18,14 @@ path = "src/main.rs"
 tauri-build = { version = "2.6.3", features = [] }
 
 [dependencies]
+base64 = "0.22.1"
 btleplug = "0.11.8"
 chrono = { version = "0.4.45", features = ["serde"] }
 futures-util = "0.3.34"
+midly = "0.5.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
+symphonia = { version = "0.5.4", features = ["mp3", "aac", "isomp4"] }
 tauri = { version = "2.11.5", features = [] }
 thiserror = "2.0.19"
 tokio = { version = "1.53.1", features = ["sync", "time", "macros", "rt-multi-thread"] }
@@ -33,4 +36,3 @@ opt-level = "s"
 lto = "thin"
 codegen-units = 1
 strip = true
-

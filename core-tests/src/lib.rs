@@ -7,3 +7,14 @@ pub mod protocol;
 #[path = "../../src/imports.rs"]
 pub mod imports;
 
+#[path = "../../src/melody.rs"]
+pub mod melody;
+
+#[path = "../../src/midi_import.rs"]
+pub mod midi_import;
+
+#[path = "../../src/audio_import.rs"]
+pub mod audio_import;
+
+#[path = "../../src/music_import.rs"]
+pub mod music_import;

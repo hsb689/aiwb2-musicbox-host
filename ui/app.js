@@ -1444,7 +1444,7 @@
       } else {
         setSongEmpty({
           title: `槽 ${slot} 尚未下载`,
-          desc: '连接 Ai-WB2-MusicBox 并初始化后，可读取槽位信息与全部音符。\n也可以先新建本地草稿或导入 JSON / CSV。',
+          desc: '连接 Ai-WB2-MusicBox 并初始化后，可读取槽位信息与全部音符。\n也可以先新建本地草稿，或导入 MIDI / WAV / MP3 / JSON / CSV。',
           button: true, buttonLabel: '新建歌曲草稿',
         });
       }
@@ -1911,7 +1911,7 @@
         renderSongSlots();
         setSongEmpty({
           title: `槽 ${slot} 已删除`,
-          desc: '该槽现在是空槽位。可新建草稿或导入 JSON / CSV，再次上传到此处。',
+          desc: '该槽现在是空槽位。可新建草稿，或导入 MIDI / WAV / MP3 / JSON / CSV，再次上传到此处。',
           button: true, buttonLabel: '新建歌曲草稿',
         });
         renderSongEditor();
@@ -1943,31 +1943,98 @@
     }
   }
 
+  const IMPORT_BINARY_EXTENSIONS = new Set(['mid', 'midi', 'wav', 'mp3', 'flac', 'ogg', 'm4a', 'aac']);
+  const MAX_MUSIC_FILE_BYTES = 32 * 1024 * 1024;
+
+  function fileExtension(name) {
+    const base = String(name || '').split(/[\\/]/).pop();
+    const dot = base.lastIndexOf('.');
+    return dot >= 0 ? base.slice(dot + 1).toLowerCase() : '';
+  }
+  function readFileAsDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('读取本地文件失败'));
+      reader.readAsDataURL(file);
+    });
+  }
+  async function applyImportedSong(parsed, { successMessage = null } = {}) {
+    const song = normalizeSong(parsed);
+    const err = validateDraftSong(song);
+    if (err) throw new Error(err);
+    if (state.songDraftDirty) {
+      const ok = await askConfirm('替换当前草稿？', '导入的歌曲会替换当前尚未上传的草稿。设备中的歌曲在你上传前不会改变。', { okText: '导入并替换' });
+      if (!ok) return false;
+    }
+    stopLocalPreview();
+    state.songDraft = song;
+    state.songDraftSlot = state.selectedSlot;
+    state.songDraftSource = 'import';
+    state.songDraftDirty = true;
+    clearSongProgressTimer();
+    state.songProgress = null;
+    renderSongSlots();
+    renderSongEditor();
+    showToast(successMessage || `已导入“${song.name}” ${song.notes.length} 步到槽 ${state.selectedSlot} 的草稿，请检查后上传`, 'success', 6200);
+    return true;
+  }
+
   async function onSongFileSelected(event) {
     const input = event.target;
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    if (file.size > 512 * 1024) { showToast('导入文件超过 512 KB，请确认是歌曲 JSON / CSV 而不是其他文件', 'error'); return; }
+    if (file.size === 0) { showToast('选择的文件是空的', 'error'); return; }
+    const ext = fileExtension(file.name);
+    if (IMPORT_BINARY_EXTENSIONS.has(ext)) {
+      if (file.size > MAX_MUSIC_FILE_BYTES) {
+        showToast(`音乐文件为 ${(file.size / 1024 / 1024).toFixed(1)} MB，超过 32 MB 上限；请先裁剪或压缩`, 'error', 6000);
+        return;
+      }
+      const isMidi = ext === 'mid' || ext === 'midi';
+      const sizeLabel = file.size < 1024 * 1024
+        ? `${Math.max(1, Math.round(file.size / 1024))} KB`
+        : `${(file.size / 1024 / 1024).toFixed(1)} MB`;
+      showBlock(
+        '正在解析音乐文件',
+        `正在读取“${file.name}”…`,
+        0.06,
+        `${ext.toUpperCase()} · ${sizeLabel}`,
+      );
+      try {
+        const dataUrl = await readFileAsDataURL(file);
+        const comma = dataUrl.indexOf(',');
+        const dataBase64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
+        if (isMidi) {
+          updateBlock('正在解析 MIDI 音符并提取最高声部主旋律…', 0.34, 'MIDI → 单音旋律 → 自动适配蜂鸣器音域');
+        } else {
+          updateBlock('正在解码音频并检测单音主旋律…', 0.34, '最长分析前 120 秒；大型 MP3 可能需要数秒');
+        }
+        const result = await cmd('import_music_file', { fileName: file.name, dataBase64 });
+        hideBlock();
+        if (!result || !result.song) throw new Error('解析结果为空');
+        const imported = await applyImportedSong(result.song, {
+          successMessage: `${result.summary || `已从 ${result.source || '音乐文件'} 提取 ${result.stepCount || 0} 步`}。已放入槽 ${state.selectedSlot} 草稿，试听后上传。`,
+        });
+        if (imported && result.truncated) {
+          showToast('自动提取的旋律超过 240 步或已精简，请在本机试听后删改不理想的音符', 'info', 6200);
+        }
+      } catch (e) {
+        hideBlock();
+        showToast(`导入失败：${errorText(e)}`, 'error', 9000);
+      }
+      return;
+    }
+
+    if (file.size > 512 * 1024) {
+      showToast('JSON / CSV 歌曲文件超过 512 KB；如果是音频或 MIDI，请确认扩展名正确', 'error', 6000);
+      return;
+    }
     try {
       const content = await file.text();
       const parsed = normalizeSong(await cmd('import_song_file', { fileName: file.name, content }));
-      const err = validateDraftSong(parsed);
-      if (err) throw new Error(err);
-      if (state.songDraftDirty) {
-        const ok = await askConfirm('替换当前草稿？', '导入的歌曲会替换当前尚未上传的草稿。设备中的歌曲在你上传前不会改变。', { okText: '导入并替换' });
-        if (!ok) return;
-      }
-      stopLocalPreview();
-      state.songDraft = parsed;
-      state.songDraftSlot = state.selectedSlot;
-      state.songDraftSource = 'import';
-      state.songDraftDirty = true;
-      clearSongProgressTimer();
-      state.songProgress = null;
-      renderSongSlots();
-      renderSongEditor();
-      showToast(`已导入“${parsed.name}” ${parsed.notes.length} 步到槽 ${state.selectedSlot} 的草稿，请检查后上传`, 'success', 4600);
+      await applyImportedSong(parsed);
     } catch (e) {
       showToast(`导入失败：${errorText(e)}`, 'error', 7500);
     }

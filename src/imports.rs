@@ -26,6 +26,11 @@ fn shorten_name(hint: &str) -> String {
     }
 }
 
+/// 自动推导的文件名 / 元数据标题按协议 12 字节宽度裁剪并保证非空。
+pub fn fit_song_name_hint(hint: &str) -> String {
+    shorten_name(hint)
+}
+
 fn file_stem(file_name: &str) -> String {
     let name = file_name
         .rsplit(['/', '\\'])
