@@ -153,7 +153,7 @@
     }
   }
   function validateLed(c) {
-    if (!c || c.mode < 0 || c.mode > 6) throw new Error('参数无效：灯效模式无效');
+    if (!c || c.mode < 0 || c.mode > 8) throw new Error('参数无效：灯效模式无效');
     if (c.speed < 1 || c.speed > 255) throw new Error('参数无效：灯效速度应为 1~255');
     if (c.brightness < 0 || c.brightness > 100) throw new Error('参数无效：灯效亮度应为 0~100');
     for (const ch of ['r', 'g', 'b']) if (!Number.isInteger(c[ch]) || c[ch] < 0 || c[ch] > 255) throw new Error('参数无效：颜色分量应为 0~255');
@@ -267,14 +267,14 @@
   }
 
   try {
-    info('Ai-WB2 MusicBox 控制台 v1.1.0 已启动（浏览器演示桥）');
+    info('Ai-WB2 MusicBox 控制台 v1.2.0 已启动（浏览器演示桥）');
     info('本机导出目录：C:\\Users\\Demo\\Documents\\AiWB2-MusicBox');
   } catch { /* ignore */ }
 
   async function invoke(command, args = {}) {
     switch (command) {
       case 'get_app_info':
-        return { version: '1.1.0-demo', exportDir: 'C:\\Users\\Demo\\Documents\\AiWB2-MusicBox', backupPath: 'C:\\Users\\Demo\\AppData\\Roaming\\com.aiwb2.musicbox\\backup.json', deviceName: 'Ai-WB2-MusicBox', serviceUuid: SERVICE_UUID };
+        return { version: '1.2.0-demo', exportDir: 'C:\\Users\\Demo\\Documents\\AiWB2-MusicBox', backupPath: 'C:\\Users\\Demo\\AppData\\Roaming\\com.aiwb2.musicbox\\backup.json', deviceName: 'Ai-WB2-MusicBox', serviceUuid: SERVICE_UUID };
       case 'get_logs': return clone(logs);
       case 'clear_logs': logs.length = 0; nextLogId = 1; info('日志已清空'); return null;
       case 'connection_status': return { connected, address: connected ? ADDRESS : null, name: connected ? 'Ai-WB2-MusicBox' : null };
@@ -462,4 +462,6 @@
       },
     },
   };
+  // 仅供浏览器演示模式的自动化截图 / 调试：注入一条模拟 Notify 事件。
+  window.__MUSICBOX_MOCK_EMIT__ = emit;
 })();

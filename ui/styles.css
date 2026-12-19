@@ -523,7 +523,7 @@ code { font-family: var(--mono); font-size: .94em; padding: 1px 4px; border-radi
 .led-stage::before { content: ""; position: absolute; inset: 0; opacity: .16; background-image: radial-gradient(rgba(255, 255, 255, .8) .6px, transparent .6px); background-size: 15px 15px; mask-image: radial-gradient(circle, transparent 15%, #000 85%); }
 .led-stage-halo { position: absolute; width: 235px; height: 235px; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 178, 81, .11), transparent 68%); filter: blur(7px); }
 .led-ring { position: absolute; left: 50%; top: 50%; width: min(74%, 292px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(190, 228, 216, .11); }
-.led-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #ffbd64; box-shadow: 0 0 11px 2px rgba(255, 179, 87, .7); }
+.led-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #ffbd64; box-shadow: 0 0 11px 2px rgba(255, 179, 87, .7); }
 .led-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; text-align: center; padding: 0 25px; }
 .led-center::before { content: ""; position: absolute; width: 172px; height: 172px; border-radius: 50%; background: rgba(8, 26, 27, .58); border: 1px solid rgba(182, 229, 216, .1); backdrop-filter: blur(3px); }
 .led-center > * { position: relative; z-index: 1; }
@@ -536,7 +536,10 @@ code { font-family: var(--mono); font-size: .94em; padding: 1px 4px; border-radi
 .led-spec-row strong { font-size: 11px; font-weight: 650; color: #3a554e; }
 .power-note { display: flex; align-items: flex-start; gap: 8px; margin-top: 13px; padding: 10px 11px; border-radius: 11px; background: #fff6e8; border: 1px solid #f1dfc1; color: #876330; font-size: 10px; line-height: 1.65; }
 .power-note .ico { width: 14px; height: 14px; flex: 0 0 14px; margin-top: 2px; color: #c08739; }
-.led-mode-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 17px; }
+.led-mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 17px; }
+.heat-legend { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 10px; color: #7f8e88; }
+.heat-legend-bar { flex: 1; height: 7px; border-radius: 99px; background: linear-gradient(90deg, rgb(10, 35, 120) 0%, rgb(0, 170, 220) 20%, rgb(48, 190, 90) 40%, rgb(245, 220, 50) 60%, rgb(255, 140, 30) 80%, rgb(225, 35, 30) 100%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
+.heat-legend span { white-space: nowrap; font-family: var(--mono); font-size: 9.5px; }
 .mode-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 11px 10px 10px; min-height: 93px; border: 1.5px solid #e9e3d8; border-radius: 13px; background: #fffdf8; text-align: left; transition: border-color .16s ease, background .16s ease, transform .16s ease, box-shadow .16s ease; }
 .mode-card:hover { border-color: #cfc7b8; transform: translateY(-1px); }
 .mode-card.active { border-color: var(--amber); background: #fff9ee; box-shadow: 0 7px 18px -12px rgba(206, 139, 51, .55); }
@@ -546,6 +549,8 @@ code { font-family: var(--mono); font-size: .94em; padding: 1px 4px; border-radi
 .mode-card small { font-size: 9.5px; line-height: 1.45; color: #87938e; }
 .led-sliders { margin-top: 17px; padding-top: 16px; border-top: 1px solid #efeae0; display: flex; flex-direction: column; gap: 15px; }
 .slider-row { min-width: 0; }
+.slider-row.disabled, .color-row.disabled { opacity: .42; }
+.slider-row.disabled .range, .color-row.disabled input, .color-row.disabled .color-picker-wrap { cursor: not-allowed; }
 .slider-label { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; font-size: 11.5px; font-weight: 600; color: #526760; }
 .slider-label span { font-size: 10.5px; font-weight: 500; color: #88958f; }
 .slider-label b { color: var(--ink-deep); font-family: var(--mono); font-size: 12px; font-weight: 650; }

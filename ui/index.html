@@ -93,7 +93,7 @@
         </button>
       </div>
       <div class="sidebar-foot">
-        <span>v1.1.0</span><span class="dot-sep">·</span><span>明文 BLE GATT</span>
+        <span>v1.2.0</span><span class="dot-sep">·</span><span>明文 BLE GATT</span>
       </div>
     </aside>
 
@@ -134,7 +134,7 @@
             <div class="hero-copy">
               <span class="eyebrow light">AI-WB2 · MUSICBOX DESKTOP</span>
               <h2>让旋律、灯光与空气<br><em>同频呼吸。</em></h2>
-              <p class="hero-desc">连接你的 Ai-WB2 音乐盒，在桌面完成歌曲编排、定时播放、温湿度监看与七种灯效控制。</p>
+              <p class="hero-desc">连接你的 Ai-WB2 音乐盒，在桌面完成歌曲编排、定时播放、温湿度监看与九种灯效控制。</p>
               <div class="hero-actions">
                 <button class="btn btn-warm" id="dashConnectBtn" type="button">
                   <svg class="ico"><use href="#i-radio"/></svg><span>扫描并连接</span>
@@ -577,6 +577,11 @@
                   <span id="ledPreviewMeta">亮度 30% · 速度 128</span>
                 </div>
               </div>
+              <div class="heat-legend hidden" id="ledHeatLegend">
+                <span id="ledHeatLow">0℃ · 冷</span>
+                <i class="heat-legend-bar"></i>
+                <span id="ledHeatHigh">40℃ · 热</span>
+              </div>
               <div class="led-spec-row">
                 <div><span>输出引脚</span><strong>GPIO4 · GPIO3</strong></div>
                 <div><span>每路灯珠</span><strong>40 颗 WS2812</strong></div>
@@ -596,7 +601,7 @@
               <div class="led-mode-grid" id="ledModes"></div>
 
               <div class="led-sliders">
-                <div class="slider-row">
+                <div class="slider-row" id="ledSpeedRow">
                   <div class="slider-label"><label for="ledSpeed">速度</label><span><b id="ledSpeedValue">128</b> / 255</span></div>
                   <input class="range range-amber" id="ledSpeed" type="range" min="1" max="255" value="128">
                   <div class="range-ends"><span>舒缓</span><span>迅捷</span></div>
@@ -606,10 +611,10 @@
                   <input class="range range-mint" id="ledBrightness" type="range" min="0" max="100" value="30">
                   <div class="range-ends"><span>关闭</span><span>100%</span></div>
                 </div>
-                <div class="color-row">
+                <div class="color-row" id="ledColorRow">
                   <div>
                     <label class="field-label" for="ledColor">灯效颜色</label>
-                    <span class="field-hint">呼吸 / 常亮 / 追光使用；彩虹模式忽略颜色。</span>
+                    <span class="field-hint" id="ledColorHint">呼吸 / 常亮 / 追光使用；彩虹模式忽略颜色。</span>
                   </div>
                   <label class="color-picker-wrap">
                     <input id="ledColor" type="color" value="#ffb450">

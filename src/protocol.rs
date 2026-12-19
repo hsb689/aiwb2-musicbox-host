@@ -856,7 +856,13 @@ pub const LED_MODE_STATIC: u8 = 3;
 pub const LED_MODE_MUSIC_RHYTHM: u8 = 4;
 #[allow(dead_code)]
 pub const LED_MODE_CHASE: u8 = 5;
+#[allow(dead_code)]
 pub const LED_MODE_RAINBOW_BREATH: u8 = 6;
+/// 温度热力条：固定量程 0~40 ℃，亮灯颗数向上取整，颜色随灯位由冷到热。
+#[allow(dead_code)]
+pub const LED_MODE_TEMP_HEATMAP: u8 = 7;
+/// 湿度热力条：固定量程 0~100 %RH，每颗约 2.5 %RH，亮灯颗数向上取整。
+pub const LED_MODE_HUMIDITY_HEATMAP: u8 = 8;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -887,9 +893,9 @@ impl Default for LedConfig {
 
 impl LedConfig {
     pub fn validate(&self) -> Result<(), ProtocolError> {
-        if self.mode > LED_MODE_RAINBOW_BREATH {
+        if self.mode > LED_MODE_HUMIDITY_HEATMAP {
             return Err(ProtocolError::BadParam(format!(
-                "灯效模式 {} 无效，应在 0~6",
+                "灯效模式 {} 无效，应在 0~8",
                 self.mode
             )));
         }
@@ -1270,8 +1276,22 @@ mod tests {
         bad.brightness = 101;
         assert!(bad.encode_set().is_err());
         bad.brightness = 0;
-        bad.mode = 7;
+        bad.mode = 9;
         assert!(bad.encode_set().is_err());
+        // 扩展模式 7（温度热力条）与 8（湿度热力条）：保持 7 字节配置帧不变。
+        for mode in [LED_MODE_TEMP_HEATMAP, LED_MODE_HUMIDITY_HEATMAP] {
+            let heatmap = LedConfig {
+                mode,
+                speed: 128,
+                brightness: 30,
+                r: 0,
+                g: 0,
+                b: 0,
+            };
+            assert_eq!(heatmap.encode_set().unwrap(), [0x40, mode, 0x80, 0x1E, 0, 0, 0]);
+            let evt = [0xD1, mode, 0x80, 0x1E, 0, 0, 0];
+            assert_eq!(LedConfig::decode_event(&evt).unwrap(), heatmap);
+        }
         let default = LedConfig::default();
         assert_eq!((default.mode, default.speed, default.brightness), (1, 128, 30));
         default.validate().unwrap();

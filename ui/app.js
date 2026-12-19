@@ -45,7 +45,7 @@
     songs: ['歌曲库', '10 个 Flash 槽位，可编辑、试听、导入与覆盖上传。'],
     alarms: ['闹钟', '16 组本地定时，支持单次、每天、每周与每年。'],
     env: ['温湿度', 'FHT30-TR 实时读数、上报周期与本地历史曲线。'],
-    led: ['灯效', '七种灯效，两路 40 颗 WS2812 同步呈现。'],
+    led: ['灯效', '九种灯效，两路 40 颗 WS2812 同步呈现。'],
     logs: ['通信日志', '查看 TX / RX 原始十六进制帧，便于联调排查。'],
   };
   const MAX_NOTES = 240;
@@ -55,6 +55,17 @@
   const MAX_ENV_HISTORY = 1800;
   const ENV_PRESETS = [500, 1000, 2000, 5000, 10000, 30000, 60000];
   const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const HEATMAP_LEDS = 40;
+  // 温度热力条色标：深蓝(冷) → 青 → 绿 → 黄 → 橙 → 红(热)。
+  // 湿度热力条沿用同一 0→1 热力渐变（干 → 湿）。
+  const HEAT_STOPS = [
+    [0.00, [10, 35, 120]],
+    [0.20, [0, 170, 220]],
+    [0.40, [48, 190, 90]],
+    [0.60, [245, 220, 50]],
+    [0.80, [255, 140, 30]],
+    [1.00, [225, 35, 30]],
+  ];
   const LED_MODES = [
     { id: 0, name: '熄灭', glyph: '○', desc: '所有灯珠关闭' },
     { id: 1, name: '彩虹流动', glyph: '∞', desc: '七色沿灯带流动' },
@@ -63,6 +74,8 @@
     { id: 4, name: '音乐律动', glyph: '♫', desc: '随音符脉冲变色' },
     { id: 5, name: '追光跑马', glyph: '➤', desc: '8 颗拖尾追逐' },
     { id: 6, name: '彩虹呼吸', glyph: '◎', desc: '整条彩虹同步呼吸' },
+    { id: 7, name: '温度热力条', glyph: '℃', desc: '0–40℃ · 每℃一颗' },
+    { id: 8, name: '湿度热力条', glyph: 'RH', desc: '0–100%RH · 每颗 2.5%' },
   ];
 
   // ---------------------------------------------------------------------------
@@ -1172,10 +1185,14 @@
     const cfg = state.ledLoaded ? state.led : state.ledDraft;
     const mode = ledModeInfo(cfg.mode);
     $('#dashNowLedName').textContent = mode.name;
-    $('#dashNowLedDesc').textContent = `亮度 ${cfg.brightness}% · 速度 ${cfg.speed}`;
+    $('#dashNowLedDesc').textContent = ledStatusSummary(cfg);
     const swatch = $('#dashLedSwatch');
     if (cfg.mode === 0) {
       swatch.style.background = '#2b3837';
+      swatch.style.opacity = '1';
+    } else if (isHeatmapMode(cfg.mode)) {
+      swatch.style.background = heatGradientCss();
+      swatch.style.opacity = cfg.brightness === 0 ? '.3' : '1';
     } else if ((cfg.mode === 2 || cfg.mode === 3) || (cfg.mode === 5 && (cfg.r || cfg.g || cfg.b))) {
       swatch.style.background = rgbToHex(cfg.r, cfg.g, cfg.b);
       swatch.style.opacity = cfg.brightness === 0 ? '.3' : '1';
@@ -1193,7 +1210,7 @@
     const items = [
       { icon: 'music', title: state.initialized ? `${validSongs} 首有效歌曲` : '歌曲列表未同步', sub: state.initialized ? `槽 0 内置兜底 · 共 ${SONG_SLOTS} 槽` : '连接后读取 10 个槽位信息' },
       { icon: 'clock', title: state.initialized ? `${enabledAlarms} 个闹钟已启用` : '闹钟列表未同步', sub: state.initialized ? '单次 / 每天 / 每周 / 每年' : '共 16 个闹钟槽位' },
-      { icon: 'light', title: state.ledLoaded ? `灯效 · ${ledModeInfo(ledCfg.mode).name}` : '灯效尚未同步', sub: state.ledLoaded ? `亮度 ${ledCfg.brightness}% · 速度 ${ledCfg.speed}` : '默认彩虹流动 · 亮度 30%' },
+      { icon: 'light', title: state.ledLoaded ? `灯效 · ${ledModeInfo(ledCfg.mode).name}` : '灯效尚未同步', sub: state.ledLoaded ? ledStatusSummary(ledCfg) : '默认彩虹流动 · 亮度 30%' },
       { icon: 'temp', title: `温湿度周期 · ${fmtDurationShort(state.envInterval)}`, sub: `FHT30-TR · 本机时间 ${fmtClockHMS(Date.now(), false)} 更新` },
     ];
     el.innerHTML = items.map((it) => `
@@ -2592,6 +2609,11 @@
     renderEnvHistoryTable();
     renderEnvChart();
     renderDeviceSummary();
+    renderDashLed();
+    const previewMeta = $('#ledPreviewMeta');
+    if (previewMeta && isHeatmapMode(state.ledDraft.mode)) {
+      previewMeta.textContent = ledStatusSummary(state.ledDraft);
+    }
   }
   function renderEnvLive() {
     const p = envPresentation(state.env);
@@ -2798,9 +2820,54 @@
   // ---------------------------------------------------------------------------
   // 灯效
   // ---------------------------------------------------------------------------
+  function isHeatmapMode(mode) {
+    return mode === 7 || mode === 8;
+  }
+  function envReadingOk() {
+    return !!(state.env && state.env.valid && state.env.error === 0);
+  }
+  function tempHeatLitCount(tempC) {
+    return clamp(Math.ceil(tempC), 1, HEATMAP_LEDS);
+  }
+  function humidityHeatLitCount(rh) {
+    return clamp(Math.ceil(rh / 2.5), 1, HEATMAP_LEDS);
+  }
+  function heatColor(t) {
+    const x = clamp(t, 0, 1);
+    for (let i = 1; i < HEAT_STOPS.length; i += 1) {
+      const [aT, aRgb] = HEAT_STOPS[i - 1];
+      const [bT, bRgb] = HEAT_STOPS[i];
+      if (x <= bT) {
+        const k = (x - aT) / (bT - aT);
+        return [
+          Math.round(aRgb[0] + (bRgb[0] - aRgb[0]) * k),
+          Math.round(aRgb[1] + (bRgb[1] - aRgb[1]) * k),
+          Math.round(aRgb[2] + (bRgb[2] - aRgb[2]) * k),
+        ];
+      }
+    }
+    return HEAT_STOPS[HEAT_STOPS.length - 1][1].slice();
+  }
+  function heatGradientCss() {
+    const stops = HEAT_STOPS.map(([t, rgb]) => `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]}) ${Math.round(t * 100)}%`).join(', ');
+    return `linear-gradient(90deg, ${stops})`;
+  }
+  function ledStatusSummary(cfg) {
+    if (cfg.mode === 7) {
+      if (!envReadingOk()) return '等待有效温度读数';
+      const tempC = state.env.temperature / 100;
+      return `当前 ${tempC.toFixed(2)}℃ · ${tempHeatLitCount(tempC)} / 40 颗`;
+    }
+    if (cfg.mode === 8) {
+      if (!envReadingOk()) return '等待有效湿度读数';
+      const rh = state.env.humidity / 100;
+      return `当前 ${rh.toFixed(2)}%RH · ${humidityHeatLitCount(rh)} / 40 颗`;
+    }
+    return `亮度 ${cfg.brightness}% · 速度 ${cfg.speed}`;
+  }
   function normalizeLed(cfg) {
     return {
-      mode: clamp(Number(cfg?.mode) || 0, 0, 6),
+      mode: clamp(Number(cfg?.mode) || 0, 0, 8),
       speed: clamp(Number(cfg?.speed) || 1, 1, 255),
       brightness: clamp(Number(cfg?.brightness ?? 0), 0, 100),
       r: clamp(Number(cfg?.r) || 0, 0, 255),
@@ -2828,7 +2895,7 @@
   function initLedRing() {
     const ring = $('#ledRing');
     if (!ring || ring.children.length) return;
-    const count = 24;
+    const count = HEATMAP_LEDS;
     ring.innerHTML = Array.from({ length: count }, (_, i) => {
       const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
       const left = 50 + 50 * Math.cos(angle);
@@ -2870,8 +2937,9 @@
   function updateLedPreviewDom() {
     const d = state.ledDraft;
     const mode = ledModeInfo(d.mode);
+    const heatmap = isHeatmapMode(d.mode);
     $('#ledPreviewMode').textContent = mode.name;
-    $('#ledPreviewMeta').textContent = `亮度 ${d.brightness}% · 速度 ${d.speed}`;
+    $('#ledPreviewMeta').textContent = ledStatusSummary(d);
     const speed = $('#ledSpeed'), bright = $('#ledBrightness'), color = $('#ledColor');
     if (speed) { speed.value = String(d.speed); updateLedSliderFill(speed); }
     if (bright) { bright.value = String(d.brightness); updateLedSliderFill(bright); }
@@ -2879,6 +2947,39 @@
     $('#ledBrightnessValue').textContent = String(d.brightness);
     if (color) color.value = rgbToHex(d.r, d.g, d.b).toLowerCase();
     $('#ledColorValue').textContent = rgbToHex(d.r, d.g, d.b);
+    // 热力条模式：速度与 RGB 不参与；亮度保留为全局缩放系数。
+    if (speed) speed.disabled = heatmap;
+    const speedRow = $('#ledSpeedRow');
+    if (speedRow) {
+      speedRow.classList.toggle('disabled', heatmap);
+      speedRow.title = heatmap ? '热力条模式由传感器读数与灯位决定，速度不生效' : '';
+    }
+    if (color) color.disabled = heatmap;
+    const colorRow = $('#ledColorRow');
+    if (colorRow) {
+      colorRow.classList.toggle('disabled', heatmap);
+      colorRow.title = heatmap ? '热力条颜色由读数与灯位自动决定，RGB 设置不生效' : '';
+    }
+    const colorHint = $('#ledColorHint');
+    if (colorHint) {
+      colorHint.textContent = heatmap
+        ? '热力条颜色由读数与灯位自动决定，RGB 设置不生效。'
+        : '呼吸 / 常亮 / 追光使用；彩虹模式忽略颜色。';
+    }
+    const legend = $('#ledHeatLegend');
+    if (legend) {
+      legend.classList.toggle('hidden', !heatmap);
+      if (heatmap) {
+        $('#ledHeatLow').textContent = d.mode === 7 ? '0℃ · 冷' : '0%RH · 干';
+        $('#ledHeatHigh').textContent = d.mode === 7 ? '40℃ · 热' : '100%RH · 湿';
+      }
+    }
+    const applyHint = $('#ledApplyHint');
+    if (applyHint) {
+      applyHint.textContent = heatmap
+        ? '热力条由温度 / 湿度读数实时驱动，速度与 RGB 不生效；切换模式或调整亮度按 ≥1 秒限频下发。'
+        : '选择模式或拖动滑条后，松手会自动下发；写入 Flash 频率不超过每秒一次。';
+    }
     updateLedModeCards();
     updateLedSyncUI();
     renderDashLed();
@@ -2910,9 +3011,12 @@
     if (!LED_MODES.some((m) => m.id === mode)) return;
     if (state.ledDraft.mode === mode) return;
     state.ledDraft.mode = mode;
-    updateLedModeCards();
+    updateLedPreviewDom();
     markLedDraftChanged();
     queueLedApply(false);
+    if (isHeatmapMode(mode) && state.connected && !envReadingOk()) {
+      getEnvNow();
+    }
   }
   function onLedSliderInput(which) {
     if (which === 'speed') {
@@ -2929,7 +3033,7 @@
   }
   function updateLedPreviewTextOnly() {
     const d = state.ledDraft;
-    $('#ledPreviewMeta').textContent = `亮度 ${d.brightness}% · 速度 ${d.speed}`;
+    $('#ledPreviewMeta').textContent = ledStatusSummary(d);
   }
   function onLedColorInput() {
     const rgb = hexToRgb($('#ledColor').value);
@@ -3031,6 +3135,12 @@
         const playing = !!state.playStatus?.playing;
         const freq = state.playStatus?.currentFreqHz || 440;
         const count = dots.length;
+        let heatLitCount = 0;
+        if (d.mode === 7 && envReadingOk()) {
+          heatLitCount = tempHeatLitCount(state.env.temperature / 100);
+        } else if (d.mode === 8 && envReadingOk()) {
+          heatLitCount = humidityHeatLitCount(state.env.humidity / 100);
+        }
         for (let i = 0; i < count; i += 1) {
           let rgb = [d.r, d.g, d.b];
           let intensity = brightness;
@@ -3065,6 +3175,14 @@
             rgb = hslToRgb(hue, 0.88, 0.62);
             const breath = 0.5 + 0.5 * Math.sin(now * 0.0009 * (0.75 + speed * 4.2));
             intensity = brightness * (0.12 + 0.88 * breath);
+          } else if (d.mode === 7 || d.mode === 8) {
+            // 热力条：第 i 颗按灯位 i/(40-1) 取热力图颜色；前 N 颗亮，其余熄灭。
+            if (i < heatLitCount) {
+              rgb = heatColor(i / Math.max(1, count - 1));
+              intensity = brightness;
+            } else {
+              intensity = 0;
+            }
           }
           const dot = dots[i];
           const alpha = clamp(intensity, 0, 1);
