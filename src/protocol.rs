@@ -18,7 +18,7 @@ pub const NOTIFY_UUID: Uuid = Uuid::from_u128(0x6e400003_b5a3_f393_e0a9_e50e24dc
 
 pub const SONG_SLOTS: usize = 10;
 pub const ALARM_SLOTS: usize = 16;
-pub const MAX_NOTES: usize = 240;
+pub const MAX_NOTES: usize = 512;
 pub const MAX_NAME_BYTES: usize = 12;
 pub const MAX_FREQ_HZ: u16 = 20_000;
 pub const MIN_DURATION_MS: u16 = 1;
@@ -1181,6 +1181,36 @@ mod tests {
         assert!(song.encode_chunk(1, 0, 5).is_err());
         assert_eq!(encode_song_commit(9).unwrap(), vec![0x24, 9]);
         assert_eq!(encode_song_delete(0).unwrap(), vec![0x25, 0]);
+    }
+
+    #[test]
+    fn supports_512_step_songs() {
+        assert_eq!(MAX_NOTES, 512);
+        let song = Song {
+            name: "Max512".to_string(),
+            notes: vec![
+                Note {
+                    freq_hz: 440,
+                    duration_ms: 100,
+                };
+                MAX_NOTES
+            ],
+        };
+        song.validate().unwrap();
+        let begin = song.encode_begin(1).unwrap();
+        assert_eq!(&begin[..4], &[OP_SONG_BEGIN, 1, 0x00, 0x02]); // 512 = 0x0200
+        let last_chunk = song.encode_chunk(1, 508, 4).unwrap();
+        assert_eq!(&last_chunk[..4], &[OP_SONG_DATA, 1, 0xFC, 0x01]); // start 508 = 0x01FC
+        assert_eq!(last_chunk.len(), 20);
+        assert!(song.encode_chunk(1, 508, 5).is_err());
+        assert!(song.encode_chunk(1, 512, 1).is_err());
+
+        let mut info = vec![EVT_SONG_INFO, 1, 1, 0x00, 0x02];
+        info.extend_from_slice(b"Max512\0\0\0\0\0\0");
+        let decoded = decode_song_info(&info).unwrap();
+        assert!(decoded.valid);
+        assert_eq!(decoded.note_count, 512);
+        assert_eq!(decoded.name, "Max512");
     }
 
     #[test]

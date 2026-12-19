@@ -9,7 +9,7 @@ use serde::Serialize;
 use crate::audio_import::import_audio;
 use crate::imports::parse_song_import;
 use crate::midi_import::{import_midi, ExtractedMelody};
-use crate::protocol::Song;
+use crate::protocol::{Song, MAX_NOTES};
 
 pub const MAX_MUSIC_FILE_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_BASE64_CHARS: usize = 46 * 1024 * 1024;
@@ -25,7 +25,7 @@ pub struct ImportResult {
     pub step_count: usize,
     pub truncated: bool,
     pub transposed_semitones: i32,
-    /// 音频是否经过“长音简化”以覆盖整首歌并适配 240 步上限。
+    /// 音频是否经过“长音简化”以覆盖整首歌并适配 512 步上限。
     pub simplified: bool,
     /// 原曲 / 原 MIDI 的时长（毫秒）。
     pub source_duration_ms: u32,
@@ -57,7 +57,7 @@ fn melody_result(source: &str, melody: ExtractedMelody) -> Result<ImportResult, 
     }
     if melody.truncated {
         details.push(format!(
-            "原旋律超过 240 步，已自动精简 / 截取为 {step_count} 步"
+            "原旋律超过 {MAX_NOTES} 步，已自动精简 / 截取为 {step_count} 步"
         ));
     }
     let suffix = if details.is_empty() {

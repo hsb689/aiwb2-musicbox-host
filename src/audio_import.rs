@@ -6,9 +6,9 @@
 //! 1. 降采样到约 8 kHz，每 25 ms 做一次 1024 点 Hann 窗频谱分析；
 //! 2. 对 E4–F6 的每个 MIDI 音高计算谐波显著度，再用 Viterbi 平滑音高轨迹
 //!    （偏向较高、持续的主旋律声部，抑制伴奏低频和短促毛刺）；
-//! 3. 以 250 ms 为基础步长取多数音高，合并连续同音；若仍超过协议上限 240 步，
+//! 3. 以 250 ms 为基础步长取多数音高，合并连续同音；若仍超过协议上限 512 步，
 //!    从最短的音符 / 休止开始合并到相邻段，使整首歌尽量保留完整时长并落在
-//!    240 步内。这样不会再把整首歌截成 40 秒的“滴滴滴”。
+//!    512 步内。这样不会再把整首歌截成 40 秒的“滴滴滴”。
 //!
 //! 对单音乐器 / 口哨 / 清晰哼唱录音仍能较好地还原音高；对和弦密集的完整歌曲，
 //! 结果是主旋律的近似简化版，而不是原曲编曲。最多分析前 240 秒。
@@ -426,10 +426,10 @@ fn track_melody(salience: &[f32], rms: &[f32], frame_count: usize) -> Vec<i16> {
     path
 }
 
-/// 超过 240 步时，从最短的发声段开始合并到相邻段。
+/// 超过 512 步时，从最短的发声段开始合并到相邻段。
 ///
 /// 优先并入同音相邻段；否则并入较长的相邻段（相当于让更稳定的长音“吃掉”
-/// 短促装饰音或短休止）。每轮至少减少一段，总时长保持不变，最终不超过 240 步。
+/// 短促装饰音或短休止）。每轮至少减少一段，总时长保持不变，最终不超过 512 步。
 fn compress_runs_to_limit(mut runs: Vec<RawRun>) -> (Vec<RawRun>, bool) {
     let mut compressed = false;
     while runs.len() > MAX_NOTES {
@@ -490,8 +490,8 @@ fn compress_runs_to_limit(mut runs: Vec<RawRun>) -> (Vec<RawRun>, bool) {
 
 /// 把逐帧音高轨迹压缩成适合蜂鸣器的长音步骤。
 ///
-/// 以 250 ms 为基础步长（每步取多数音高），连续同音合并；如果超过 240 步，
-/// 从最短的发声段开始合并到相邻段，直到落在 240 步上限内。
+/// 以 250 ms 为基础步长（每步取多数音高），连续同音合并；如果超过 512 步，
+/// 从最短的发声段开始合并到相邻段，直到落在 512 步上限内。
 /// 返回（RawRun 序列、基础步长毫秒、是否发生简化合并）。
 fn arrange_pitches(pitches: &[i16], hop_ms: f64) -> (Vec<RawRun>, u32, bool) {
     let frame_count = pitches.len();
@@ -538,7 +538,9 @@ fn arrange_pitches(pitches: &[i16], hop_ms: f64) -> (Vec<RawRun>, u32, bool) {
         start = end;
     }
     let (runs, compressed) = compress_runs_to_limit(runs);
-    (runs, step_ms, compressed)
+    // 250 ms 基础步长本身就是面向蜂鸣器的长音简化；短音频用 100 ms 细粒度，
+    // 只有确实做了段合并时才标记为简化。
+    (runs, step_ms, compressed || step_ms >= 200)
 }
 
 /// 从单声道样本中提取长音简化旋律草稿。
@@ -682,7 +684,7 @@ mod tests {
         let result = import_audio("humming.wav", &wav).unwrap();
         assert_eq!(result.title, "humming");
         assert!(!result.notes.is_empty());
-        assert!(result.notes.len() <= 240);
+        assert!(result.notes.len() <= MAX_NOTES);
         let freqs: Vec<u16> = result.notes.iter().map(|n| n.freq_hz).filter(|f| *f > 0).collect();
         assert_eq!(freqs.first().copied(), Some(440));
         assert!(freqs.contains(&523), "freqs={freqs:?}");
@@ -698,10 +700,10 @@ mod tests {
     }
 
     #[test]
-    fn long_song_is_compressed_to_240_steps_with_long_notes() {
-        // 模拟 81 秒、每 25 ms 一帧的音高轨迹；每个音持续 250 ms，超过 240 段。
+    fn long_song_is_compressed_to_max_steps_with_long_notes() {
+        // 模拟约 151 秒、每 25 ms 一帧的音高轨迹；每个音持续 250 ms，超过 512 段。
         let mut pitches: Vec<i16> = vec![-1; 40];
-        for index in 0..320 {
+        for index in 0..600 {
             let key = 69 + (index % 7) as i16;
             pitches.extend(std::iter::repeat(key).take(10));
         }
@@ -733,6 +735,6 @@ mod tests {
         let data = std::fs::read(&path).expect("MP3 fixture readable");
         let result = import_audio("fixture.mp3", &data).expect("MP3 should decode or give a clear pitch error");
         assert!(!result.notes.is_empty());
-        assert!(result.notes.len() <= 240);
+        assert!(result.notes.len() <= MAX_NOTES);
     }
 }

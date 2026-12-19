@@ -48,7 +48,7 @@
     led: ['灯效', '九种灯效，两路 40 颗 WS2812 同步呈现。'],
     logs: ['通信日志', '查看 TX / RX 原始十六进制帧，便于联调排查。'],
   };
-  const MAX_NOTES = 240;
+  const MAX_NOTES = 512;
   const MAX_NAME_BYTES = 12;
   const SONG_SLOTS = 10;
   const ALARM_SLOTS = 16;
@@ -2026,7 +2026,7 @@
         if (isMidi) {
           updateBlock('正在解析 MIDI 音符并提取最高声部主旋律…', 0.34, 'MIDI → 单音旋律 → 自动适配蜂鸣器音域');
         } else {
-          updateBlock('正在解码音频并整理蜂鸣器长音旋律…', 0.34, '最长分析前 240 秒；自动压缩为 ≤240 步长音，大型 MP3 可能需要数秒');
+          updateBlock('正在解码音频并整理蜂鸣器长音旋律…', 0.34, '最长分析前 240 秒；自动压缩为 ≤512 步长音，大型 MP3 可能需要数秒');
         }
         const result = await cmd('import_music_file', { fileName: file.name, dataBase64 });
         hideBlock();
@@ -2037,7 +2037,7 @@
         if (imported && result.simplified) {
           showToast('已按蜂鸣器长音简化：尽量保留整首歌的时长，音符会比原曲慢一些；请先本机试听再上传', 'info', 7200);
         } else if (imported && result.truncated) {
-          showToast('自动提取的旋律超过 240 步或已精简，请在本机试听后删改不理想的音符', 'info', 6200);
+          showToast('自动提取的旋律超过 512 步或已精简，请在本机试听后删改不理想的音符', 'info', 6200);
         }
       } catch (e) {
         hideBlock();

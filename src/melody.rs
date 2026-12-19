@@ -2,7 +2,7 @@
 //!
 //! 目标音域为 G3–G6（约 196–1568 Hz），兼顾无源蜂鸣器的响度与听感；
 //! 整体按八度移调后，把超出音域的音再折叠回该范围。所有休止 / 发声时长
-//! 四舍五入到 10 ms，并限制总步骤数不超过 240。
+//! 四舍五入到 10 ms，并限制总步骤数不超过协议上限 512。
 
 use crate::protocol::{Note, MAX_NOTES};
 
@@ -115,8 +115,8 @@ pub fn fit_runs_to_song(input: &[RawRun]) -> Result<MelodyFit, String> {
         return Err("没有提取到可用的旋律音高；请换一个更清晰的 MIDI 或单音乐器 / 哼唱音频".to_string());
     }
 
-    // 超过 240 步时，优先删掉不承担“重复音间隔”的最短休止；如果仍超限，
-    // 保留前 240 步并标记 truncated。
+    // 超过 512 步时，优先删掉不承担“重复音间隔”的最短休止；如果仍超限，
+    // 保留前 512 步并标记 truncated。
     let mut out = runs.clone();
     let mut truncated = false;
     while out.len() > MAX_NOTES {
@@ -241,30 +241,30 @@ mod tests {
     }
 
     #[test]
-    fn caps_steps_at_240_and_reports_truncation() {
-        let input: Vec<RawRun> = (0..300)
+    fn caps_steps_at_512_and_reports_truncation() {
+        let input: Vec<RawRun> = (0..600)
             .map(|i| RawRun { key: Some((60 + (i % 12)) as u8), duration_ms: 120 })
             .collect();
         let fit = fit_runs_to_song(&input).unwrap();
-        assert_eq!(fit.notes.len(), 240);
+        assert_eq!(fit.notes.len(), 512);
         assert!(fit.truncated);
-        assert_eq!(fit.original_note_count, 300);
+        assert_eq!(fit.original_note_count, 600);
         assert!(fit.notes.iter().all(|n| n.freq_hz >= 196 && n.freq_hz <= 1568));
     }
 
     #[test]
     fn removes_rests_before_truncating_voiced_notes() {
         let mut input = Vec::new();
-        for i in 0..150 {
+        for i in 0..300 {
             input.push(RawRun { key: Some((60 + (i % 7)) as u8), duration_ms: 100 });
             input.push(RawRun { key: None, duration_ms: 80 + (i as u32 % 5) * 20 });
         }
         input.pop();
         let fit = fit_runs_to_song(&input).unwrap();
-        assert_eq!(fit.notes.len(), 240);
+        assert_eq!(fit.notes.len(), 512);
         assert!(fit.truncated);
-        assert_eq!(fit.original_note_count, 150);
-        assert_eq!(fit.notes.iter().filter(|n| n.freq_hz > 0).count(), 150);
+        assert_eq!(fit.original_note_count, 300);
+        assert_eq!(fit.notes.iter().filter(|n| n.freq_hz > 0).count(), 300);
     }
 
     #[test]
