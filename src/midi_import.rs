@@ -21,6 +21,12 @@ pub struct ExtractedMelody {
     pub transposed_semitones: i32,
     pub original_note_count: usize,
     pub truncated: bool,
+    /// 是否经过蜂鸣器长音简化（MIDI 导入保持原节奏，为 false）。
+    pub simplified: bool,
+    /// 原音频 / MIDI 的时长（毫秒）；用于导入摘要。
+    pub source_duration_ms: u32,
+    /// 长音简化的基础步长（毫秒）；MIDI / 文本为 0。
+    pub step_ms: u32,
 }
 
 enum TempoMap {
@@ -275,12 +281,20 @@ pub fn import_midi(file_name: &str, data: &[u8]) -> Result<ExtractedMelody, Stri
 
     let fit = fit_runs_to_song(&runs)?;
     let title_hint = title.unwrap_or_else(|| file_stem_hint(file_name));
+    let source_duration_ms = fit
+        .notes
+        .iter()
+        .map(|note| u32::from(note.duration_ms))
+        .sum();
     Ok(ExtractedMelody {
         notes: fit.notes,
         title: fit_song_name_hint(&title_hint),
         transposed_semitones: fit.transposed_semitones,
         original_note_count: fit.original_note_count,
         truncated: fit.truncated,
+        simplified: false,
+        source_duration_ms,
+        step_ms: 0,
     })
 }
 

@@ -24,6 +24,25 @@ fn main() {
     let started = Instant::now();
     match import_music_bytes(name, &data) {
         Ok(result) => {
+            let total_ms: u32 = result
+                .song
+                .notes
+                .iter()
+                .map(|note| u32::from(note.duration_ms))
+                .sum();
+            let voiced: Vec<u16> = result
+                .song
+                .notes
+                .iter()
+                .filter(|note| note.freq_hz > 0)
+                .map(|note| note.duration_ms)
+                .collect();
+            let mut voiced_sorted = voiced.clone();
+            voiced_sorted.sort_unstable();
+            let median_voiced_ms = voiced_sorted
+                .get(voiced_sorted.len() / 2)
+                .copied()
+                .unwrap_or(0);
             println!("source={}", result.source);
             println!("summary={}", result.summary);
             println!(
@@ -35,6 +54,23 @@ fn main() {
                 result.transposed_semitones,
                 started.elapsed().as_millis()
             );
+            println!(
+                "total_ms={} voiced={} rests={} median_voiced_ms={}",
+                total_ms,
+                voiced.len(),
+                result.song.notes.len() - voiced.len(),
+                median_voiced_ms
+            );
+            if let Ok(dump_path) = env::var("AIWB2_PROBE_DUMP") {
+                let dump = result
+                    .song
+                    .notes
+                    .iter()
+                    .map(|note| format!("{},{}\n", note.freq_hz, note.duration_ms))
+                    .collect::<String>();
+                fs::write(&dump_path, dump).expect("write probe dump");
+                println!("dump={dump_path}");
+            }
             for (index, note) in result.song.notes.iter().take(16).enumerate() {
                 println!(
                     "  #{:03} freq_hz={:<5} duration_ms={}",

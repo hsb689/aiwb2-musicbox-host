@@ -22,8 +22,10 @@ pub struct MelodyFit {
 }
 
 const MIN_VOICED_MS: u32 = 40;
-const MAX_VOICED_MS: u32 = 3_000;
-const MAX_REST_MS: u32 = 1_800;
+// 协议本身允许单步最长 30 秒。完整歌曲经过长音简化后，连续同音可能持续
+// 数秒到十几秒，因此这里不再人为截短到 3 秒 / 1.8 秒。
+const MAX_VOICED_MS: u32 = 30_000;
+const MAX_REST_MS: u32 = 30_000;
 const TARGET_KEY: f64 = 72.0; // C5，约 523 Hz
 const MIN_KEY: i32 = 55; // G3，约 196 Hz
 const MAX_KEY: i32 = 91; // G6，约 1568 Hz

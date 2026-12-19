@@ -2026,7 +2026,7 @@
         if (isMidi) {
           updateBlock('正在解析 MIDI 音符并提取最高声部主旋律…', 0.34, 'MIDI → 单音旋律 → 自动适配蜂鸣器音域');
         } else {
-          updateBlock('正在解码音频并检测单音主旋律…', 0.34, '最长分析前 120 秒；大型 MP3 可能需要数秒');
+          updateBlock('正在解码音频并整理蜂鸣器长音旋律…', 0.34, '最长分析前 240 秒；自动压缩为 ≤240 步长音，大型 MP3 可能需要数秒');
         }
         const result = await cmd('import_music_file', { fileName: file.name, dataBase64 });
         hideBlock();
@@ -2034,7 +2034,9 @@
         const imported = await applyImportedSong(result.song, {
           successMessage: `${result.summary || `已从 ${result.source || '音乐文件'} 提取 ${result.stepCount || 0} 步`}。已放入槽 ${state.selectedSlot} 草稿，试听后上传。`,
         });
-        if (imported && result.truncated) {
+        if (imported && result.simplified) {
+          showToast('已按蜂鸣器长音简化：尽量保留整首歌的时长，音符会比原曲慢一些；请先本机试听再上传', 'info', 7200);
+        } else if (imported && result.truncated) {
           showToast('自动提取的旋律超过 240 步或已精简，请在本机试听后删改不理想的音符', 'info', 6200);
         }
       } catch (e) {

@@ -267,14 +267,14 @@
   }
 
   try {
-    info('Ai-WB2 MusicBox 控制台 v1.2.0 已启动（浏览器演示桥）');
+    info('Ai-WB2 MusicBox 控制台 v1.3.0 已启动（浏览器演示桥）');
     info('本机导出目录：C:\\Users\\Demo\\Documents\\AiWB2-MusicBox');
   } catch { /* ignore */ }
 
   async function invoke(command, args = {}) {
     switch (command) {
       case 'get_app_info':
-        return { version: '1.2.0-demo', exportDir: 'C:\\Users\\Demo\\Documents\\AiWB2-MusicBox', backupPath: 'C:\\Users\\Demo\\AppData\\Roaming\\com.aiwb2.musicbox\\backup.json', deviceName: 'Ai-WB2-MusicBox', serviceUuid: SERVICE_UUID };
+        return { version: '1.3.0-demo', exportDir: 'C:\\Users\\Demo\\Documents\\AiWB2-MusicBox', backupPath: 'C:\\Users\\Demo\\AppData\\Roaming\\com.aiwb2.musicbox\\backup.json', deviceName: 'Ai-WB2-MusicBox', serviceUuid: SERVICE_UUID };
       case 'get_logs': return clone(logs);
       case 'clear_logs': logs.length = 0; nextLogId = 1; info('日志已清空'); return null;
       case 'connection_status': return { connected, address: connected ? ADDRESS : null, name: connected ? 'Ai-WB2-MusicBox' : null };
@@ -416,7 +416,7 @@
         const source = isMidi ? 'MIDI' : `${ext ? ext.toUpperCase() : 'AUDIO'} 音频`;
         const summary = `演示模式：已模拟从 ${source}提取 ${song.notes.length} 步单音主旋律（真实 EXE 会解析所选文件本身）`;
         pushLog('info', `导入音乐文件（演示）：${fileName} → ${song.notes.length} 步草稿`);
-        return { song, source, summary, originalNoteCount: song.notes.length, stepCount: song.notes.length, truncated: false, transposedSemitones: 0 };
+        return { song, source, summary, originalNoteCount: song.notes.length, stepCount: song.notes.length, truncated: false, transposedSemitones: 0, simplified: false, sourceDurationMs: song.notes.reduce((sum, n) => sum + n.durationMs, 0), stepMs: 0 };
       }
       case 'export_song': {
         validateSong(args.song); await sleep(45); const ext = args.asCsv ? 'csv' : 'json'; const content = args.asCsv

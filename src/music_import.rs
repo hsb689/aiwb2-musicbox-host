@@ -25,6 +25,12 @@ pub struct ImportResult {
     pub step_count: usize,
     pub truncated: bool,
     pub transposed_semitones: i32,
+    /// 音频是否经过“长音简化”以覆盖整首歌并适配 240 步上限。
+    pub simplified: bool,
+    /// 原曲 / 原 MIDI 的时长（毫秒）。
+    pub source_duration_ms: u32,
+    /// 长音简化的基础步长（毫秒）；MIDI / 文本为 0。
+    pub step_ms: u32,
 }
 
 fn melody_result(source: &str, melody: ExtractedMelody) -> Result<ImportResult, String> {
@@ -42,6 +48,13 @@ fn melody_result(source: &str, melody: ExtractedMelody) -> Result<ImportResult, 
             melody.transposed_semitones
         ));
     }
+    if melody.simplified {
+        let seconds = melody.source_duration_ms as f64 / 1000.0;
+        details.push(format!(
+            "覆盖约 {seconds:.0} 秒，基础步长约 {} ms",
+            melody.step_ms
+        ));
+    }
     if melody.truncated {
         details.push(format!(
             "原旋律超过 240 步，已自动精简 / 截取为 {step_count} 步"
@@ -52,10 +65,15 @@ fn melody_result(source: &str, melody: ExtractedMelody) -> Result<ImportResult, 
     } else {
         format!("（{}）", details.join("；"))
     };
-    let summary = if source.ends_with("音频") {
-        format!("已从 {source}提取 {step_count} 步单音主旋律{suffix}")
+    let kind = if melody.simplified {
+        "蜂鸣器长音简化旋律"
     } else {
-        format!("已从 {source} 提取 {step_count} 步单音主旋律{suffix}")
+        "单音主旋律"
+    };
+    let summary = if source.ends_with("音频") {
+        format!("已从 {source}提取 {step_count} 步{kind}{suffix}")
+    } else {
+        format!("已从 {source} 提取 {step_count} 步{kind}{suffix}")
     };
     Ok(ImportResult {
         song,
@@ -65,6 +83,9 @@ fn melody_result(source: &str, melody: ExtractedMelody) -> Result<ImportResult, 
         step_count,
         truncated: melody.truncated,
         transposed_semitones: melody.transposed_semitones,
+        simplified: melody.simplified,
+        source_duration_ms: melody.source_duration_ms,
+        step_ms: melody.step_ms,
     })
 }
 
@@ -94,6 +115,11 @@ pub fn import_music_bytes(file_name: &str, data: &[u8]) -> Result<ImportResult, 
                 .map_err(|_| "文本歌曲文件不是有效的 UTF-8 编码".to_string())?;
             let song = parse_song_import(file_name, &text).map_err(|e| e.to_string())?;
             let step_count = song.notes.len();
+            let source_duration_ms = song
+                .notes
+                .iter()
+                .map(|note| u32::from(note.duration_ms))
+                .sum();
             let source = if ext == "csv" { "CSV" } else { "JSON" };
             Ok(ImportResult {
                 song,
@@ -103,6 +129,9 @@ pub fn import_music_bytes(file_name: &str, data: &[u8]) -> Result<ImportResult, 
                 step_count,
                 truncated: false,
                 transposed_semitones: 0,
+                simplified: false,
+                source_duration_ms,
+                step_ms: 0,
             })
         }
         other => {
