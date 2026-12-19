@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Ai-WB2 MusicBox 主窗口权限",
+  "windows": ["aiwb2-musicbox"],
+  "permissions": ["core:default"]
+}

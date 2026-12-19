@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Ai-WB2 MusicBox 控制台</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-temp" viewBox="0 0 24 24"><path d="M10 14.8V5a2 2 0 1 1 4 0v9.8a4 4 0 1 1-4 0Z"/><path d="M12 9v7"/><circle cx="12" cy="18" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-light" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.2 15.2A7 7 0 1 1 15.8 15.2C15 15.9 15 17 15 18H9c0-1 0-2.1-.8-2.8Z"/></symbol>
+    <symbol id="i-logs" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+    <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-3.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14.7 3.5L20 15M20 20v-5h-5"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 8l5-5 5 5M5 21h14"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 7c0-2 3.6-3.5 8-3.5S20 5 20 7v10c0 2-3.6 3.5-8 3.5S4 19 4 17Z"/><path d="M4 7c0 2 3.6 3.5 8 3.5S20 9 20 7M4 12c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4ZM16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2 21 6l-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4ZM12 9v5"/><circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6ZM14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3Z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h7M15 18h5"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  </svg>
+
+  <div id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-wave"><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div>
+          <div class="brand-name">MusicBox</div>
+          <div class="brand-sub">AI-WB2 · CONTROL DESK</div>
+        </div>
+      </div>
+
+      <div class="nav-label">工作台</div>
+      <nav class="nav" id="mainNav" aria-label="主导航">
+        <button class="nav-item active" data-tab="dashboard" type="button">
+          <svg class="ico"><use href="#i-grid"/></svg><span>概览</span>
+        </button>
+        <button class="nav-item" data-tab="songs" type="button">
+          <svg class="ico"><use href="#i-music"/></svg><span>歌曲库</span><span class="nav-badge" id="navSongBadge">—</span>
+        </button>
+        <button class="nav-item" data-tab="alarms" type="button">
+          <svg class="ico"><use href="#i-clock"/></svg><span>闹钟</span><span class="nav-badge amber" id="navAlarmBadge">—</span>
+        </button>
+        <button class="nav-item" data-tab="env" type="button">
+          <svg class="ico"><use href="#i-temp"/></svg><span>温湿度</span><span class="live-dot" id="navEnvDot"></span>
+        </button>
+        <button class="nav-item" data-tab="led" type="button">
+          <svg class="ico"><use href="#i-light"/></svg><span>灯效</span>
+        </button>
+        <button class="nav-item" data-tab="logs" type="button">
+          <svg class="ico"><use href="#i-logs"/></svg><span>通信日志</span><span class="nav-badge red hidden" id="navLogBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="side-device" id="sideDevice">
+        <div class="side-device-top">
+          <span class="status-dot" id="sideDeviceDot"></span>
+          <span class="side-device-name" id="sideDeviceText">设备未连接</span>
+        </div>
+        <div class="side-device-sub" id="sideDeviceSub">打开蓝牙并扫描 Ai-WB2-MusicBox</div>
+      </div>
+      <div class="side-actions">
+        <button class="btn side-btn" id="btnDataModal" type="button">
+          <svg class="ico"><use href="#i-save"/></svg><span>备份与恢复</span>
+        </button>
+        <button class="btn side-btn side-btn-primary" id="btnSideConnect" type="button">
+          <svg class="ico"><use href="#i-bt"/></svg><span>连接设备</span>
+        </button>
+      </div>
+      <div class="sidebar-foot">
+        <span>v1.0.0</span><span class="dot-sep">·</span><span>明文 BLE GATT</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="page-heading">
+          <h1 id="pageTitle">概览</h1>
+          <p id="pageSubtitle">音乐、灯光与温湿度，一块屏幕掌握。</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="activity hidden" id="activity">
+            <span class="spinner small"></span><span id="activityText">处理中…</span>
+          </div>
+          <label class="switch-label" title="连接意外断开后，每 3 秒自动尝试重连上次设备">
+            <input type="checkbox" id="autoReconnect" checked>
+            <span class="switch"></span>
+            <span>自动重连</span>
+          </label>
+          <button class="btn btn-primary" id="btnConnect" type="button">
+            <svg class="ico"><use href="#i-bt"/></svg><span>连接设备</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="init-banner hidden" id="initBanner">
+        <span class="spinner small"></span>
+        <div>
+          <strong id="initBannerTitle">正在初始化设备</strong>
+          <span id="initBannerText">对时并读取设备配置…</span>
+        </div>
+        <button class="btn tiny" id="btnRetryInit" type="button">重新读取</button>
+      </div>
+
+      <div class="content" id="contentScroller">
+        <!-- ============================== 概览 ============================== -->
+        <section class="page active" id="page-dashboard" data-page="dashboard">
+          <div class="hero card">
+            <div class="hero-copy">
+              <span class="eyebrow light">AI-WB2 · MUSICBOX DESKTOP</span>
+              <h2>让旋律、灯光与空气<br><em>同频呼吸。</em></h2>
+              <p class="hero-desc">连接你的 Ai-WB2 音乐盒，在桌面完成歌曲编排、定时播放、温湿度监看与七种灯效控制。</p>
+              <div class="hero-actions">
+                <button class="btn btn-warm" id="dashConnectBtn" type="button">
+                  <svg class="ico"><use href="#i-radio"/></svg><span>扫描并连接</span>
+                </button>
+                <button class="btn btn-on-dark hidden" id="dashInitBtn" type="button">
+                  <svg class="ico"><use href="#i-refresh"/></svg><span>重新初始化</span>
+                </button>
+                <button class="btn btn-on-dark hidden" id="dashStopBtn" type="button">
+                  <svg class="ico"><use href="#i-stop"/></svg><span>停止播放</span>
+                </button>
+              </div>
+              <div class="hero-state">
+                <span class="hero-state-dot" id="heroStateDot"></span>
+                <span id="heroStateText">等待连接设备</span>
+                <span class="hero-state-sep"></span>
+                <span id="heroDeviceName">Ai-WB2-MusicBox</span>
+              </div>
+            </div>
+            <div class="hero-visual" aria-hidden="true">
+              <div class="hero-ring ring-one"></div>
+              <div class="hero-ring ring-two"></div>
+              <div class="hero-glow"></div>
+              <div class="hero-eq" id="dashMiniBars"></div>
+              <div class="hero-visual-caption">
+                <span class="mini-live" id="heroClockNow">--:--</span>
+                <span>本地时间 · 连接后自动对时</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-grid">
+            <article class="stat-card card temp">
+              <div class="stat-top"><span class="stat-label">实时温度</span><span class="stat-icon"><svg class="ico"><use href="#i-temp"/></svg></span></div>
+              <div class="stat-value" id="dashTemp">--<small>℃</small></div>
+              <div class="stat-foot" id="dashTempMeta">等待温湿度上报</div>
+            </article>
+            <article class="stat-card card humidity">
+              <div class="stat-top"><span class="stat-label">相对湿度</span><span class="stat-icon blue"><svg class="ico"><use href="#i-temp"/></svg></span></div>
+              <div class="stat-value" id="dashHumidity">--<small>%RH</small></div>
+              <div class="stat-foot" id="dashHumidityMeta">等待温湿度上报</div>
+            </article>
+            <article class="stat-card card clockcard">
+              <div class="stat-top"><span class="stat-label">设备时钟</span><span class="stat-icon amber"><svg class="ico"><use href="#i-clock"/></svg></span></div>
+              <div class="stat-value small-value" id="dashClock">--:--:--</div>
+              <div class="stat-foot" id="dashClockMeta">未对时 · 连接后自动同步本机时间</div>
+            </article>
+            <article class="stat-card card playing">
+              <div class="stat-top"><span class="stat-label">正在播放</span><span class="stat-icon mint"><svg class="ico"><use href="#i-music"/></svg></span></div>
+              <div class="stat-value text-value" id="dashPlaying">静默</div>
+              <div class="stat-foot" id="dashPlayingMeta">上电默认播放 slot 0 一次</div>
+            </article>
+          </div>
+
+          <div class="dash-grid">
+            <article class="card chart-card">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">CLIMATE</span>
+                  <h3>温湿度趋势</h3>
+                </div>
+                <button class="btn tiny ghost" type="button" data-go-tab="env">查看详情 <svg class="ico"><use href="#i-chevron"/></svg></button>
+              </div>
+              <div class="chart-legend-inline">
+                <span><i class="legend-dot temp"></i>温度 ℃</span>
+                <span><i class="legend-dot hum"></i>湿度 %RH</span>
+                <span class="chart-updated" id="dashEnvUpdated">尚无数据</span>
+              </div>
+              <div class="chart-box small" id="dashChart"></div>
+            </article>
+
+            <article class="card now-card">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">NOW PLAYING</span>
+                  <h3>此刻氛围</h3>
+                </div>
+                <span class="status-pill neutral" id="dashPlayStatePill">待机</span>
+              </div>
+              <div class="now-body">
+                <div class="now-art" id="dashNowArt">
+                  <span class="now-art-disc"></span>
+                  <svg class="ico"><use href="#i-music"/></svg>
+                </div>
+                <div class="now-info">
+                  <strong id="dashNowPlayTitle">尚未播放歌曲</strong>
+                  <span id="dashNowPlayMeta">连接后显示设备播放状态</span>
+                  <div class="progress compact"><i id="dashPlayProgress"></i></div>
+                  <span class="tiny-muted" id="dashPlayProgressText">0 / 0 步</span>
+                </div>
+                <button class="icon-btn round" id="dashPlayPauseBtn" type="button" title="停止播放" disabled>
+                  <svg class="ico"><use href="#i-stop"/></svg>
+                </button>
+              </div>
+              <div class="now-led">
+                <div class="now-led-swatch" id="dashLedSwatch"></div>
+                <div class="now-led-copy">
+                  <span>灯光 · <strong id="dashNowLedName">彩虹流动</strong></span>
+                  <small id="dashNowLedDesc">亮度 30% · 速度 128</small>
+                </div>
+                <button class="btn tiny ghost" type="button" data-go-tab="led">调整</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="dash-lower">
+            <article class="card summary-card">
+              <div class="card-head">
+                <div><span class="eyebrow">DEVICE BRIEF</span><h3>设备概览</h3></div>
+                <span class="service-tag">Ai-WB2-12F · BL602</span>
+              </div>
+              <div class="summary-grid" id="dashDeviceSummary"></div>
+            </article>
+            <article class="card recent-card">
+              <div class="card-head">
+                <div><span class="eyebrow">ACTIVITY</span><h3>最近活动</h3></div>
+                <button class="btn tiny ghost" type="button" data-go-tab="logs">全部日志 <svg class="ico"><use href="#i-chevron"/></svg></button>
+              </div>
+              <div class="mini-log" id="dashRecentLogs"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ============================== 歌曲 ============================== -->
+        <section class="page" id="page-songs" data-page="songs">
+          <div class="page-grid songs-layout">
+            <aside class="card slot-panel">
+              <div class="card-head">
+                <div><span class="eyebrow">SETLIST</span><h3>歌曲槽 <small>10 个 Flash 槽位</small></h3></div>
+                <button class="btn tiny ghost" id="btnImportSong" type="button">
+                  <svg class="ico"><use href="#i-upload"/></svg>导入
+                </button>
+              </div>
+              <div class="slot-list" id="songSlots"></div>
+              <div class="panel-tip">
+                <svg class="ico"><use href="#i-warn"/></svg>
+                <span>槽 0 始终有效：Flash 为空时使用出厂内置《We Wish You a Merry Christmas》，共 31 步。</span>
+              </div>
+            </aside>
+
+            <article class="card song-editor-card">
+              <div class="empty-state" id="songEmpty">
+                <div class="empty-art"><svg class="ico"><use href="#i-music"/></svg></div>
+                <h3>选择一首歌开始编辑</h3>
+                <p>从左侧 10 个槽位中选择已有歌曲，或导入 JSON / CSV 新建旋律。<br>每次上传最多 240 步，按每包 4 个音符流式写入。</p>
+                <button class="btn btn-primary" id="btnCreateSong" type="button"><svg class="ico"><use href="#i-plus"/></svg>新建草稿</button>
+              </div>
+
+              <div class="song-editor hidden" id="songEditor">
+                <div class="card-head song-head">
+                  <div class="song-title-wrap">
+                    <span class="eyebrow" id="songEyebrow">SLOT 00</span>
+                    <div class="song-name-line">
+                      <input id="songName" class="song-name-input" type="text" maxlength="12" spellcheck="false" autocomplete="off" aria-label="歌曲名称">
+                      <span class="byte-count" id="songNameBytes">0 / 12 字节</span>
+                    </div>
+                  </div>
+                  <div class="editor-actions">
+                    <button class="btn tiny ghost" id="btnReadSong" type="button" title="从设备重新读取该槽"><svg class="ico"><use href="#i-refresh"/></svg>重读</button>
+                    <button class="btn tiny ghost" id="btnExportSongJson" type="button"><svg class="ico"><use href="#i-download"/></svg>JSON</button>
+                    <button class="btn tiny ghost" id="btnExportSongCsv" type="button"><svg class="ico"><use href="#i-download"/></svg>CSV</button>
+                    <button class="btn tiny danger-soft" id="btnDeleteSong" type="button"><svg class="ico"><use href="#i-trash"/></svg>删除</button>
+                  </div>
+                </div>
+
+                <div class="song-meta-row">
+                  <span class="status-pill neutral" id="songDirtyBadge">已同步</span>
+                  <span class="status-pill soft" id="songCountBadge">0 / 240 步</span>
+                  <span class="status-pill amber-soft hidden" id="songBuiltinBadge">出厂内置兜底</span>
+                  <span class="spacer"></span>
+                  <label class="mini-check"><input type="checkbox" id="previewLoop"><span>循环试听</span></label>
+                  <button class="btn tiny secondary" id="btnLocalPreview" type="button"><svg class="ico"><use href="#i-play"/></svg><span>本机试听</span></button>
+                  <button class="btn tiny secondary" id="btnDevicePlay" type="button"><svg class="ico"><use href="#i-speaker"/></svg>设备播放</button>
+                  <button class="btn tiny ghost" id="btnDeviceStop" type="button"><svg class="ico"><use href="#i-stop"/></svg>停止设备</button>
+                </div>
+
+                <div class="progress-wrap hidden" id="songProgressWrap">
+                  <div class="progress-head"><span id="songProgressStage">准备上传…</span><span id="songProgressText">0 / 0 步</span></div>
+                  <div class="progress"><i id="songProgressFill"></i></div>
+                </div>
+
+                <div class="note-tools">
+                  <button class="btn small secondary" id="btnAddNote" type="button"><svg class="ico"><use href="#i-plus"/></svg>新增音符</button>
+                  <button class="btn small ghost" id="btnAddRest" type="button"><svg class="ico"><use href="#i-plus"/></svg>新增休止</button>
+                  <span class="hint">频率 0 表示休止 · 1–20000 Hz · 时长 1–30000 ms</span>
+                </div>
+
+                <div class="notes-table-wrap">
+                  <table class="notes-table">
+                    <thead><tr><th class="col-idx">#</th><th>频率 <small>Hz</small></th><th class="col-try">试听</th><th>时长 <small>ms</small></th><th class="col-row-actions">操作</th></tr></thead>
+                    <tbody id="songNotesBody"></tbody>
+                  </table>
+                  <div class="notes-empty hidden" id="songNotesEmpty">还没有音符。点击“新增音符”或“新增休止”开始创作。</div>
+                </div>
+
+                <div class="editor-footer">
+                  <span class="footer-hint" id="songFooterHint">修改后点击“上传到设备”，将先擦除槽位再分块写入。</span>
+                  <div class="editor-footer-actions">
+                    <button class="btn ghost" id="btnDiscardSong" type="button">放弃修改</button>
+                    <button class="btn btn-primary" id="btnUploadSong" type="button"><svg class="ico"><use href="#i-upload"/></svg><span>上传到设备</span></button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+          <input id="songFileInput" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+        </section>
+
+        <!-- ============================== 闹钟 ============================== -->
+        <section class="page" id="page-alarms" data-page="alarms">
+          <div class="page-grid alarms-layout">
+            <aside class="card alarm-list-panel">
+              <div class="card-head">
+                <div><span class="eyebrow">SCHEDULE</span><h3>闹钟槽 <small>16 个</small></h3></div>
+                <button class="btn tiny ghost" id="btnRefreshAlarms" type="button"><svg class="ico"><use href="#i-refresh"/></svg>全部读取</button>
+              </div>
+              <div class="alarm-list" id="alarmSlots"></div>
+              <div class="panel-tip">
+                <svg class="ico"><use href="#i-warn"/></svg>
+                <span>同一秒多个闹钟命中时，仅 index 最小的一个触发。播放歌曲槽 1–9 前请先确认槽内非空。</span>
+              </div>
+            </aside>
+
+            <article class="card alarm-editor-card">
+              <div class="empty-state" id="alarmEmpty">
+                <div class="empty-art amber-art"><svg class="ico"><use href="#i-clock"/></svg></div>
+                <h3>安排下一次响起</h3>
+                <p>选择左侧任意闹钟槽进行编辑，或新建一个闹钟。<br>支持单次、每天、每周与每年重复，到点播放指定歌曲槽一次。</p>
+                <button class="btn btn-primary" id="btnNewAlarm" type="button"><svg class="ico"><use href="#i-plus"/></svg>新建每天闹钟</button>
+              </div>
+
+              <div class="alarm-form hidden" id="alarmForm">
+                <div class="card-head">
+                  <div>
+                    <span class="eyebrow" id="alarmEyebrow">ALARM 00</span>
+                    <h3 id="alarmEditorTitle">编辑闹钟 #0</h3>
+                  </div>
+                  <div class="alarm-head-actions">
+                    <span class="status-pill neutral" id="alarmDirtyBadge">已同步</span>
+                    <label class="switch-label"><input type="checkbox" id="alarmEnabled"><span class="switch"></span><span>启用</span></label>
+                  </div>
+                </div>
+
+                <div class="alarm-form-body">
+                  <div class="form-section">
+                    <label class="field-label" for="alarmRepeat">重复方式</label>
+                    <select class="select" id="alarmRepeat">
+                      <option value="0">单次 — 指定年月日</option>
+                      <option value="1">每天 — 每日固定时刻</option>
+                      <option value="2">每周 — 指定星期</option>
+                      <option value="3">每年 — 指定月日（如圣诞）</option>
+                    </select>
+                  </div>
+
+                  <div class="form-row" id="alarmOnceDateWrap">
+                    <div class="form-section grow">
+                      <label class="field-label" for="alarmDate">日期</label>
+                      <input class="input" id="alarmDate" type="date" min="2000-01-01" max="2099-12-31">
+                    </div>
+                  </div>
+                  <div class="form-row hidden" id="alarmYearlyWrap">
+                    <div class="form-section grow">
+                      <label class="field-label" for="alarmMonth">月份</label>
+                      <select class="select" id="alarmMonth"></select>
+                    </div>
+                    <div class="form-section grow">
+                      <label class="field-label" for="alarmDay">日期</label>
+                      <select class="select" id="alarmDay"></select>
+                    </div>
+                    <div class="date-preset-wrap">
+                      <span class="field-label">快捷</span>
+                      <button class="btn small ghost" id="btnChristmasPreset" type="button">12 月 25 日</button>
+                    </div>
+                  </div>
+                  <div class="form-row hidden" id="alarmWeeklyWrap">
+                    <div class="form-section grow">
+                      <label class="field-label" for="alarmWeekday">星期</label>
+                      <select class="select" id="alarmWeekday">
+                        <option value="1">星期一</option><option value="2">星期二</option><option value="3">星期三</option>
+                        <option value="4">星期四</option><option value="5">星期五</option><option value="6">星期六</option>
+                        <option value="0">星期日</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-section">
+                    <span class="field-label">响铃时刻</span>
+                    <div class="time-selects">
+                      <label><select class="select" id="alarmHour"></select><span>时</span></label>
+                      <i>:</i>
+                      <label><select class="select" id="alarmMinute"></select><span>分</span></label>
+                      <i>:</i>
+                      <label><select class="select" id="alarmSecond"></select><span>秒</span></label>
+                    </div>
+                  </div>
+
+                  <div class="form-section">
+                    <label class="field-label" for="alarmSong">到点播放的歌曲</label>
+                    <select class="select" id="alarmSong"></select>
+                  </div>
+
+                  <div class="alarm-preview">
+                    <span class="alarm-preview-icon"><svg class="ico"><use href="#i-radio"/></svg></span>
+                    <div>
+                      <span class="field-label">触发规则预览</span>
+                      <strong id="alarmPreview">每天 07:30:00 播放槽 0</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="editor-footer">
+                  <span class="footer-hint">闹钟写入设置扇区；修改后请读回核对。关闭“启用”并保存可保留时间设置但暂停触发。</span>
+                  <div class="editor-footer-actions">
+                    <button class="btn ghost danger-ghost" id="btnClearAlarm" type="button"><svg class="ico"><use href="#i-trash"/></svg>清空此槽</button>
+                    <button class="btn btn-primary" id="btnSaveAlarm" type="button"><svg class="ico"><use href="#i-save"/></svg><span>保存到设备</span></button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ============================== 温湿度 ============================== -->
+        <section class="page" id="page-env" data-page="env">
+          <div class="env-top-grid">
+            <article class="card env-reading-card">
+              <div class="card-head">
+                <div><span class="eyebrow">LIVE SENSOR</span><h3>FHT30-TR 实时读数</h3></div>
+                <span class="status-pill neutral" id="envStatusPill">等待数据</span>
+              </div>
+              <div class="env-big-grid">
+                <div class="env-big temp-big">
+                  <span class="env-big-label">温度</span>
+                  <div class="env-big-value"><span id="envTempValue">--</span><small>℃</small></div>
+                  <span class="env-big-foot">有符号 int16 · 0.01 ℃ 精度</span>
+                </div>
+                <div class="env-divider"></div>
+                <div class="env-big hum-big">
+                  <span class="env-big-label">相对湿度</span>
+                  <div class="env-big-value"><span id="envHumidityValue">--</span><small>%RH</small></div>
+                  <span class="env-big-foot">uint16 · 0.01 %RH 精度</span>
+                </div>
+              </div>
+              <div class="env-error-box hidden" id="envErrorBox">
+                <svg class="ico"><use href="#i-warn"/></svg><span id="envErrorText"></span>
+              </div>
+              <div class="env-reading-foot">
+                <span id="envUpdatedAt">连接并读取后显示最新数据</span>
+                <button class="btn small secondary" id="btnGetEnv" type="button"><svg class="ico"><use href="#i-refresh"/></svg>立即读取一次</button>
+              </div>
+            </article>
+
+            <article class="card env-config-card">
+              <div class="card-head">
+                <div><span class="eyebrow">REPORT INTERVAL</span><h3>定时上报周期</h3></div>
+              </div>
+              <label class="field-label" for="envIntervalPreset">选择常用周期</label>
+              <select class="select" id="envIntervalPreset">
+                <option value="500">500 ms — 流畅曲线（约每秒 2 次）</option>
+                <option value="1000">1 秒（1000 ms）</option>
+                <option value="2000">2 秒（2000 ms，推荐）</option>
+                <option value="5000">5 秒（5000 ms）</option>
+                <option value="10000">10 秒（10000 ms）</option>
+                <option value="30000">30 秒（30000 ms）</option>
+                <option value="60000">60 秒（60000 ms）</option>
+                <option value="custom">自定义…</option>
+              </select>
+              <div class="interval-custom">
+                <div>
+                  <label class="field-label" for="envIntervalInput">周期（ms）</label>
+                  <input class="input" id="envIntervalInput" type="number" min="0" max="86400000" step="100" value="2000">
+                </div>
+                <button class="btn btn-primary" id="btnApplyInterval" type="button">下发周期</button>
+              </div>
+              <p class="field-hint" id="envIntervalHint">填 <code>0</code> 关闭周期上报（GET_ENV 仍可手动读取）；其他值需在 500–86,400,000 ms 之间。</p>
+              <p class="field-hint subtle">固件没有读取周期的命令；每次连接初始化时，会按本机保存的值自动下发。</p>
+            </article>
+          </div>
+
+          <div class="env-stats-grid">
+            <div class="mini-stat card"><span>最低温度</span><strong id="envStatMin">--</strong><small>本次历史</small></div>
+            <div class="mini-stat card"><span>最高温度</span><strong id="envStatMax">--</strong><small>本次历史</small></div>
+            <div class="mini-stat card"><span>平均温度</span><strong id="envStatAvg">--</strong><small>有效样本</small></div>
+            <div class="mini-stat card"><span>样本数量</span><strong id="envStatCount">0</strong><small>最多保留 1800 条</small></div>
+          </div>
+
+          <article class="card chart-card env-chart-card">
+            <div class="card-head">
+              <div><span class="eyebrow">TREND</span><h3>温湿度历史曲线</h3></div>
+              <div class="chart-actions">
+                <select class="select compact-select" id="envRange" aria-label="曲线显示范围">
+                  <option value="30">最近 30 个点</option>
+                  <option value="60" selected>最近 60 个点</option>
+                  <option value="120">最近 120 个点</option>
+                  <option value="0">全部</option>
+                </select>
+                <button class="btn tiny ghost" id="btnExportEnv" type="button"><svg class="ico"><use href="#i-download"/></svg>导出 CSV</button>
+                <button class="btn tiny ghost danger-ghost" id="btnClearEnvHistory" type="button">清空历史</button>
+              </div>
+            </div>
+            <div class="chart-legend-inline">
+              <span><i class="legend-dot temp"></i>温度 ℃</span>
+              <span><i class="legend-dot hum"></i>湿度 %RH</span>
+              <span class="chart-updated" id="envLegend">连接后自动记录有效读数</span>
+            </div>
+            <div class="chart-box large" id="envChart"></div>
+          </article>
+
+          <article class="card history-card">
+            <div class="card-head">
+              <div><span class="eyebrow">RECENT READINGS</span><h3>最近记录</h3></div>
+            </div>
+            <div class="history-table-wrap">
+              <table class="data-table">
+                <thead><tr><th>本机时间</th><th>温度</th><th>相对湿度</th><th>状态</th></tr></thead>
+                <tbody id="envHistoryBody"></tbody>
+              </table>
+              <div class="table-empty" id="envEmptyHistory">还没有有效的温湿度记录。</div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ============================== 灯效 ============================== -->
+        <section class="page" id="page-led" data-page="led">
+          <div class="led-layout">
+            <article class="card led-preview-card">
+              <div class="card-head">
+                <div><span class="eyebrow">LIGHT STAGE</span><h3>灯效预览</h3></div>
+                <span class="status-pill soft">本机模拟 · 两路 40 颗同步</span>
+              </div>
+              <div class="led-stage">
+                <div class="led-stage-halo"></div>
+                <div class="led-ring" id="ledRing" aria-hidden="true"></div>
+                <div class="led-center">
+                  <span class="eyebrow light">CURRENT MOOD</span>
+                  <strong id="ledPreviewMode">彩虹流动</strong>
+                  <span id="ledPreviewMeta">亮度 30% · 速度 128</span>
+                </div>
+              </div>
+              <div class="led-spec-row">
+                <div><span>输出引脚</span><strong>GPIO4 · GPIO3</strong></div>
+                <div><span>每路灯珠</span><strong>40 颗 WS2812</strong></div>
+                <div><span>写入策略</span><strong>防抖 ≥ 1 秒</strong></div>
+              </div>
+              <div class="power-note">
+                <svg class="ico"><use href="#i-warn"/></svg>
+                <span>灯带需独立 5V 电源并与模组共地。首次调试建议亮度 ≤ 30%，确认供电稳定后再调高；双路全白峰值约 1.6 A。</span>
+              </div>
+            </article>
+
+            <article class="card led-editor-card">
+              <div class="card-head">
+                <div><span class="eyebrow">EFFECT CONTROL</span><h3>选择灯效</h3></div>
+                <span class="status-pill neutral" id="ledSyncStatus">尚未同步</span>
+              </div>
+              <div class="led-mode-grid" id="ledModes"></div>
+
+              <div class="led-sliders">
+                <div class="slider-row">
+                  <div class="slider-label"><label for="ledSpeed">速度</label><span><b id="ledSpeedValue">128</b> / 255</span></div>
+                  <input class="range range-amber" id="ledSpeed" type="range" min="1" max="255" value="128">
+                  <div class="range-ends"><span>舒缓</span><span>迅捷</span></div>
+                </div>
+                <div class="slider-row">
+                  <div class="slider-label"><label for="ledBrightness">亮度</label><span><b id="ledBrightnessValue">30</b>%</span></div>
+                  <input class="range range-mint" id="ledBrightness" type="range" min="0" max="100" value="30">
+                  <div class="range-ends"><span>关闭</span><span>100%</span></div>
+                </div>
+                <div class="color-row">
+                  <div>
+                    <label class="field-label" for="ledColor">灯效颜色</label>
+                    <span class="field-hint">呼吸 / 常亮 / 追光使用；彩虹模式忽略颜色。</span>
+                  </div>
+                  <label class="color-picker-wrap">
+                    <input id="ledColor" type="color" value="#ffb450">
+                    <span class="color-swatch-label" id="ledColorValue">#FFB450</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="led-apply-row">
+                <span class="footer-hint" id="ledApplyHint">选择模式或拖动滑条后，松手会自动下发；写入 Flash 频率不超过每秒一次。</span>
+                <div class="editor-footer-actions">
+                  <button class="btn ghost" id="btnReloadLed" type="button"><svg class="ico"><use href="#i-refresh"/></svg>读取设备</button>
+                  <button class="btn btn-primary" id="btnApplyLed" type="button"><svg class="ico"><use href="#i-check"/></svg><span>应用灯效</span></button>
+                </div>
+              </div>
+              <p class="field-hint subtle" id="ledDeviceNote">未连接设备时仅在本机预览，不会修改设备设置。</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- ============================== 日志 ============================== -->
+        <section class="page" id="page-logs" data-page="logs">
+          <article class="card log-card">
+            <div class="log-toolbar">
+              <div class="filter-pills" id="logFilters">
+                <button type="button" class="active" data-filter="all">全部</button>
+                <button type="button" data-filter="tx">TX 发送</button>
+                <button type="button" data-filter="rx">RX 通知</button>
+                <button type="button" data-filter="info">信息</button>
+                <button type="button" data-filter="warn">警告</button>
+                <button type="button" data-filter="error">错误</button>
+              </div>
+              <div class="log-toolbar-right">
+                <label class="search-box"><svg class="ico"><use href="#i-search"/></svg><input id="logSearch" type="search" placeholder="搜索日志文本或十六进制…" autocomplete="off"></label>
+                <label class="mini-check"><input type="checkbox" id="logAutoScroll" checked><span>自动滚动</span></label>
+                <button class="btn tiny ghost" id="btnClearLogs" type="button"><svg class="ico"><use href="#i-trash"/></svg>清空</button>
+              </div>
+            </div>
+            <div class="log-legend">
+              <span><i class="log-dot tx"></i>TX 写特征帧</span>
+              <span><i class="log-dot rx"></i>RX Notify 原始包</span>
+              <span><i class="log-dot info"></i>流程信息</span>
+              <span><i class="log-dot warn"></i>警告</span>
+              <span><i class="log-dot error"></i>错误</span>
+              <span class="log-legend-right">所有多字节整数小端序 · 单包 ≤ 20 字节 · 等待 ACK 2 秒</span>
+            </div>
+            <div class="log-list" id="logList"></div>
+            <div class="log-status"><span id="logCount">0 条日志</span><span>最多保留 1200 条 · 选择“通信日志”页签后新日志自动显示</span></div>
+          </article>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================== 扫描连接弹窗 ============================== -->
+  <div class="modal-backdrop hidden" id="scanModal" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+    <div class="modal scan-modal">
+      <div class="modal-head">
+        <div><span class="eyebrow">BLE DISCOVERY</span><h2 id="scanTitle">连接 Ai-WB2-MusicBox</h2></div>
+        <button class="icon-btn" id="btnCloseScan" type="button" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="scan-banner">
+        <div class="scan-radar"><span class="scan-pulse"></span><svg class="ico"><use href="#i-bt"/></svg></div>
+        <div class="scan-banner-copy">
+          <strong id="scanStatus">正在扫描附近设备…</strong>
+          <span>请确认音乐盒已上电，且未被手机或其他电脑占用。扫描约需 4 秒。</span>
+        </div>
+      </div>
+      <div class="scan-list" id="scanList"></div>
+      <div class="scan-empty" id="scanEmpty">
+        <div class="spinner"></div><span>正在监听 BLE 广播，请稍候…</span>
+      </div>
+      <div class="scan-foot">
+        <span id="scanHint">广播名 Ai-WB2-MusicBox · 服务 UUID 6e400001…</span>
+        <button class="btn secondary" id="btnScanAgain" type="button"><svg class="ico"><use href="#i-refresh"/></svg>重新扫描</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== 备份与恢复弹窗 ============================== -->
+  <div class="modal-backdrop hidden" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="dataTitle">
+    <div class="modal data-modal">
+      <div class="modal-head">
+        <div><span class="eyebrow">BACKUP &amp; RESTORE</span><h2 id="dataTitle">数据备份与恢复</h2></div>
+        <button class="icon-btn" id="btnCloseData" type="button" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="data-intro">
+        <p>一次备份包含已下载的全部有效歌曲、16 个闹钟、灯效设置、温湿度周期与历史记录。工程以可读 JSON 保存，可用于换机或全片擦除后的重新下发。</p>
+      </div>
+      <div class="data-paths">
+        <div><span>导出目录</span><code id="dataExportDir">读取中…</code></div>
+        <div><span>自动备份</span><code id="dataBackupPath">读取中…</code></div>
+      </div>
+      <div class="data-actions">
+        <div class="data-action-card">
+          <div class="data-action-icon export"><svg class="ico"><use href="#i-download"/></svg></div>
+          <div class="data-action-copy"><strong>导出完整备份</strong><span id="dataExportHint">从已连接的设备更新歌曲与配置，然后保存带时间戳的 JSON 文件。</span></div>
+          <button class="btn btn-primary" id="btnExportBackup" type="button">导出备份</button>
+        </div>
+        <div class="data-action-card">
+          <div class="data-action-icon import"><svg class="ico"><use href="#i-upload"/></svg></div>
+          <div class="data-action-copy"><strong>从 JSON 文件载入</strong><span>读取并校验本机上的 MusicBox 备份，不立即修改设备。</span></div>
+          <button class="btn secondary" id="btnPickBackupFile" type="button">选择文件</button>
+          <input id="backupFileInput" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="backup-preview" id="backupPreview">
+        <div class="backup-empty">尚未选择或生成备份文件。导出后会自动填入预览，也可从 JSON 文件载入。</div>
+      </div>
+      <div class="data-foot">
+        <span class="footer-hint" id="backupRestoreNote">准备好备份并连接设备后，可一键恢复到设备。恢复会覆盖同名歌曲槽与全部 16 个闹钟。</span>
+        <div class="editor-footer-actions">
+          <button class="btn ghost" id="btnReloadAutosave" type="button">载入上次自动备份</button>
+          <button class="btn btn-primary" id="btnRestoreBackupToDevice" type="button" disabled><svg class="ico"><use href="#i-upload"/></svg>恢复到设备</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== 确认弹窗 ============================== -->
+  <div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal confirm-modal">
+      <div class="confirm-icon"><svg class="ico"><use href="#i-warn"/></svg></div>
+      <h2 id="confirmTitle">请确认</h2>
+      <p id="confirmBody"></p>
+      <div class="confirm-actions">
+        <button class="btn ghost" id="btnConfirmCancel" type="button">取消</button>
+        <button class="btn btn-primary" id="btnConfirmOk" type="button">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== 全屏流程遮罩 ============================== -->
+  <div class="block-overlay hidden" id="blockOverlay" role="alertdialog" aria-modal="true" aria-live="polite">
+    <div class="block-card">
+      <div class="block-spinner"><span class="spinner"></span><svg class="ico"><use href="#i-radio"/></svg></div>
+      <span class="eyebrow">DEVICE OPERATION</span>
+      <h2 id="blockTitle">正在初始化设备</h2>
+      <p id="blockText">正在同步时间…</p>
+      <div class="progress"><i id="blockProgressFill"></i></div>
+      <span class="block-progress-text" id="blockProgressText"></span>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="mock-bridge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

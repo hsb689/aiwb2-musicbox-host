@@ -1,0 +1,7 @@
+/target/
+/core-tests/target/
+/.tmp/
+/gen/
+/aiwb2-data/
+/dist/*/aiwb2-data/
+*.log
